@@ -80,7 +80,7 @@ h1, h2, h3 { margin: 0; }
 }
 .topbar {
   position: sticky; top: 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 0 10px; background: linear-gradient(var(--bg) 78%, transparent);
+  padding: calc(30px + env(safe-area-inset-top, 0px)) 0 12px; background: linear-gradient(var(--bg) 82%, transparent);
 }
 .pup-id { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; text-align: left; min-width: 0; }
 .pup-id b { display: block; font: 800 24px/1 var(--display); letter-spacing: -0.04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
