@@ -134,7 +134,10 @@ $$;
 -- A phone that dropped its subscription (410 Gone) is cleaned up here.
 create or replace function public.pup_drop_sub(p_endpoint text)
 returns void language sql security definer set search_path = public as $$
-  delete from public.push_subscriptions where endpoint = p_endpoint and app = 'pup';
+  delete from public.push_subscriptions s
+  where s.endpoint = p_endpoint and s.app = 'pup'
+    and exists (select 1 from public.pup_members them join public.pup_members me on me.household_id = them.household_id
+                where them.user_id = s.user_id and me.user_id = auth.uid());
 $$;
 
 -- Meal reminders, once each.
