@@ -376,6 +376,55 @@ textarea.input { resize: vertical; }
 .worked ul { margin: 0; padding-left: 18px; }
 .worked li { font-size: 14px; margin: 3px 0; }
 
+/* ---------- Training ---------- */
+.since b .unit { font: 700 13px var(--body); color: var(--muted); letter-spacing: 0; }
+.cmd-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cmd { width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.cmd-top { display: flex; align-items: flex-start; gap: 10px; }
+.cmd-word { flex: 1; min-width: 0; }
+.cmd-word b { display: block; font: 800 22px/1.05 var(--display); letter-spacing: -0.03em; }
+.cmd-word small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.cmd-word small.dim { color: var(--dim); font-style: italic; }
+.cmd-level { text-align: right; flex: none; }
+.cmd-level b { display: block; font-size: 14px; color: var(--paw-text); }
+.cmd-level small { display: block; color: var(--muted); font-size: 12px; }
+.cmd.mastered { border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
+.cmd.mastered .cmd-level b { color: var(--good); }
+.mastery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.seg-bar { height: 9px; border-radius: 5px; background: var(--raised); overflow: hidden; }
+.seg-bar > span { display: block; height: 100%; border-radius: 5px; background: var(--paw); animation: growX 0.7s var(--ease-out) both; transform-origin: left; }
+.seg-bar.done > span { background: var(--good); }
+.cmd.mastered .seg-bar > span { background: var(--good); }
+.levels { display: flex; flex-direction: column; gap: 10px; }
+.levels h3 { font-size: 13px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.level-row { display: flex; gap: 10px; align-items: flex-start; }
+.lv-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--raised); color: var(--muted); font-size: 12px; font-weight: 800; flex: none; margin-top: 1px; }
+.level-row.done .lv-dot { background: var(--good); color: #fff; }
+.level-row.now .lv-dot { background: var(--paw); color: var(--paw-ink); }
+.level-row.later { opacity: 0.6; }
+.lv-top { display: flex; justify-content: space-between; }
+.lv-bar { display: block; height: 7px; border-radius: 4px; background: var(--raised); overflow: hidden; margin: 4px 0; }
+.lv-bar > span { display: block; height: 100%; background: var(--paw); border-radius: 4px; }
+.level-row.done .lv-bar > span { background: var(--good); }
+.session-rows { display: flex; flex-direction: column; gap: 6px; }
+.session-head, .session-row { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; }
+.session-head small { width: 108px; text-align: center; font-size: 11px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.session-row { padding: 6px 8px; border-radius: 12px; }
+.session-row.on { background: color-mix(in srgb, var(--paw) 10%, transparent); }
+.sr-word { min-width: 0; }
+.sr-word b { display: block; }
+.sr-word small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stepper { display: inline-grid; grid-template-columns: 32px 44px 32px; width: 108px; align-items: center; background: var(--raised); border-radius: 11px; overflow: hidden; }
+.stepper button { border: 0; background: none; height: 36px; font-size: 20px; font-weight: 700; color: var(--ink); padding: 0; }
+.stepper button:active { background: var(--line); }
+.stepper input { width: 100%; border: 0; background: none; text-align: center; font: 800 17px var(--body); padding: 0; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper input:focus { outline: none; }
+.ev-session .ev-icon { color: var(--paw-text); }
+.behavior-section { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--line); }
+.section-head { display: flex; align-items: center; justify-content: space-between; }
+.section-head h2 { font: 800 26px/1 var(--display); letter-spacing: -0.04em; }
+
 /* ---------- Settings ---------- */
 .set-group { display: flex; flex-direction: column; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--line); }
 .set-group:last-child { border-bottom: 0; }

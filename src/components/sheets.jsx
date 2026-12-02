@@ -154,7 +154,7 @@ export function BadSheet({ onClose, onDetails }) {
               </button>
             ))}
           </div>
-          <p className="muted small">One tap logs it. Accidents count toward potty patterns; the rest show up in Behavior.</p>
+          <p className="muted small">One tap logs it. Accidents count toward potty patterns; the rest show up under Training → Behavior.</p>
         </>
       )}
     </Sheet>

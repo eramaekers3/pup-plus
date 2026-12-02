@@ -21,6 +21,7 @@ import { getSession, myName, pupName } from './session.js';
 import { pingPartner } from './lib/push.js';
 import { dayKey, addDays, clock, daysBetween, toMin } from './lib/dates.js';
 import { toast } from './components/toast.js';
+import { seedTraining } from './training.js';
 
 export const now = () => new Date().toISOString();
 const hid = () => getSession().household && getSession().household.id;
@@ -102,7 +103,7 @@ export function removeWithUndo(id, label = 'Deleted') {
 const atOf = (r) => r.at || r.start || (r.date ? `${r.date}T12:00:00` : r.created);
 export const onDay = (r, date) => dayKey(atOf(r)) === date;
 
-export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first'];
+export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first', 'session'];
 export function eventsOn(date) {
   const out = [];
   for (const k of EVENT_KINDS) for (const r of list(k)) if (onDay(r, date)) out.push({ kind: k, r, at: atOf(r) });
@@ -179,6 +180,7 @@ export const DEFAULT_MEALS = [
 export function seedNewPup() {
   DEFAULT_CARE.forEach((c, i) => put('careitem', { ...c, order: i }));
   DEFAULT_MEALS.forEach((m, i) => put('mealplan', { ...m, order: i, active: true }));
+  seedTraining();
 }
 
 /* ---------- Behavior ---------- */

@@ -7,7 +7,7 @@ import { nameOf } from '../session.js';
 import { BEHAVIORS, behaviorName } from '../model.js';
 import { dayKey, dayLabel, clock } from '../lib/dates.js';
 
-export default function BehaviorView() {
+export default function BehaviorSection() {
   const notes = useKind('behavior');
   const potty = useKind('potty');
   const [sheet, setSheet] = useState(null);
@@ -29,10 +29,10 @@ export default function BehaviorView() {
   const used = new Set(notes.map((n) => n.type));
 
   return (
-    <div className="view">
-      <header className="view-head">
-        <h1>Behavior</h1>
-        <button className="btn primary small" onClick={() => setSheet({})}>
+    <section className="behavior-section">
+      <header className="section-head">
+        <h2>Behavior</h2>
+        <button className="btn ghost small" onClick={() => setSheet({})}>
           <Icon name="plus" size={16} /> Note
         </button>
       </header>
@@ -69,9 +69,9 @@ export default function BehaviorView() {
       )}
 
       {byDay.length === 0 ? (
-        <Empty icon="notes" title="No notes yet">Log biting, chewing, barking and what helped, plus the good moments.</Empty>
+        <Empty icon="notes" title="No behavior notes yet">The Bad button on Today logs barking, biting and accidents. Add good moments here.</Empty>
       ) : (
-        byDay.map((g) => (
+        byDay.slice(0, 7).map((g) => (
           <section key={g.day} className="note-day">
             <h3 className="sub-head">{dayLabel(g.day)}</h3>
             {g.items.map((n) => (
@@ -95,6 +95,6 @@ export default function BehaviorView() {
       )}
 
       {sheet && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
-    </div>
+    </section>
   );
 }

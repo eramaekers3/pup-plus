@@ -262,3 +262,26 @@ export function clearLocal() {
 
 export const myId = () => me && me.id;
 export const hasUnsynced = () => db.dirty.size > 0;
+
+/** True once this phone has pulled from the server at least once (so seeding never races the other phone). */
+export const hasPulled = () => !!db.lastPull;
+/** A record with this id exists on this phone, even if it was deleted. */
+export const everExisted = (id) => !!db.records[id];
+
+/** A stable uuid made from text, so both phones create the same starter records. */
+export function stableId(text) {
+  const h = (seed) => {
+    let a = 0xdeadbeef ^ seed;
+    let b = 0x41c6ce57 ^ seed;
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
+  };
+  const hex = h(1) + h(2);
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}

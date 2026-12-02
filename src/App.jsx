@@ -4,7 +4,7 @@ import SettingsSheet from './components/SettingsSheet.jsx';
 import HomeView from './views/HomeView.jsx';
 import CareView from './views/CareView.jsx';
 import PhotosView, { Thumb } from './views/PhotosView.jsx';
-import BehaviorView from './views/BehaviorView.jsx';
+import TrainingView from './views/TrainingView.jsx';
 import StatsView from './views/StatsView.jsx';
 import { AuthScreen, SetupScreen } from './views/Onboarding.jsx';
 import { useSession, useAuthListener } from './session.js';
@@ -16,11 +16,11 @@ const TABS = [
   { id: 'home', name: 'Today', icon: 'home', View: HomeView },
   { id: 'care', name: 'Care', icon: 'care', View: CareView },
   { id: 'photos', name: 'Memories', icon: 'photos', View: PhotosView },
-  { id: 'notes', name: 'Behavior', icon: 'notes', View: BehaviorView },
+  { id: 'training', name: 'Training', icon: 'target', View: TrainingView },
   { id: 'stats', name: 'Patterns', icon: 'stats', View: StatsView },
 ];
 const fromHash = () => {
-  const h = location.hash.replace('#', '');
+  const h = location.hash.replace('#', '').replace(/^notes$/, 'training');
   return TABS.some((t) => t.id === h) ? h : 'home';
 };
 

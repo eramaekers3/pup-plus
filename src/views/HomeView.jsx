@@ -166,6 +166,7 @@ function openEvent(ev, setSheet) {
   if (ev.kind === 'weight') return setSheet({ type: 'weight', existing: ev.r });
   if (ev.kind === 'behavior') return setSheet({ type: 'behavior', existing: ev.r });
   if (ev.kind === 'photo' || ev.kind === 'first') return (location.hash = '#photos');
+  if (ev.kind === 'session') return (location.hash = '#training');
   setSheet({ type: 'event', ev });
 }
 
@@ -232,6 +233,12 @@ function EventRow({ ev, onOpen }) {
     icon = 'camera';
     text = r.weekly ? `Week ${r.week ?? ''} photo` : 'Photo';
     sub = r.caption || '';
+  } else if (kind === 'session') {
+    icon = 'target';
+    const hit = (r.results || []).reduce((a, x) => a + x.hit, 0);
+    const tries = (r.results || []).reduce((a, x) => a + x.tries, 0);
+    text = `Training · ${hit}/${tries}`;
+    sub = (r.results || []).map((x) => (get(x.commandId) || {}).word).filter(Boolean).join(', ');
   } else if (kind === 'first') {
     icon = 'flag';
     text = r.title;
