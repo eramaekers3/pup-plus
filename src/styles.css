@@ -224,6 +224,7 @@ textarea.input { resize: vertical; }
 .q-both .duo .icon:last-child { color: var(--poop); }
 .q-meal, .q-walk.on { background: var(--paw); color: var(--paw-ink); border-color: transparent; box-shadow: 0 4px 0 var(--paw-edge); }
 .q-meal:active, .q-walk.on:active { box-shadow: 0 1px 0 var(--paw-edge); }
+.q-bad .icon { color: var(--bad); }
 .q:active .icon { animation: hop 0.3s var(--spring); }
 
 .walk-banner { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1.5px solid var(--paw); border-radius: 18px; padding: 10px 10px 10px 14px; animation: dropIn 0.35s var(--ease-out) both; }
@@ -263,6 +264,14 @@ textarea.input { resize: vertical; }
 .ev-time { color: var(--muted); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .add-walk { margin-top: 10px; align-self: flex-start; }
 .feed { display: flex; flex-direction: column; }
+
+.event.bad .ev-icon { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--raised)); }
+.day-sum .bad-text { color: var(--bad); }
+.bad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bad-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 84px; border: 1px solid var(--line); border-radius: 18px; background: var(--raised); color: var(--ink); font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 var(--ghost-lip); }
+.bad-opt:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ghost-lip); }
+.bad-opt .icon { color: var(--bad); }
+.bad-opt.accident { background: color-mix(in srgb, var(--bad) 12%, var(--raised)); border-color: color-mix(in srgb, var(--bad) 35%, var(--line)); }
 
 /* ---------- Care ---------- */
 .care-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

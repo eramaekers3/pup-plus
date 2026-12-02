@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Sheet, Field, Icon, Seg } from './ui.jsx';
 import { put, get, patch } from '../store.js';
 import { getSession, nameOf } from '../session.js';
-import { BEHAVIORS, behaviorName, logBehavior, logWeight, mealPlan, removeWithUndo, CARE_TYPES, careLogs, careStatus, profile } from '../model.js';
+import { BEHAVIORS, behaviorName, logBehavior, logAccident, logWeight, mealPlan, removeWithUndo, CARE_TYPES, careLogs, careStatus, profile } from '../model.js';
 import { dayKey, toLocalInput, fromLocalInput, clock, dayLabel, shortDate, weekOfLife, daysBetween } from '../lib/dates.js';
 import { uploadPhoto, usePhotoUrl } from '../lib/photos.js';
 import { pingPartner } from '../lib/push.js';
@@ -115,6 +115,48 @@ export function BehaviorSheet({ onClose, existing }) {
       <Field label="When">
         <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
       </Field>
+    </Sheet>
+  );
+}
+
+/* ---------- Bad moment: one tap, then add details if you want ---------- */
+const BAD = [
+  { id: 'pee-in', name: 'Pee inside', icon: 'drop', accident: { pee: true } },
+  { id: 'poop-in', name: 'Poop inside', icon: 'poop', accident: { poop: true } },
+  { id: 'barking', name: 'Barking', icon: 'alert' },
+  { id: 'biting', name: 'Biting', icon: 'alert' },
+  { id: 'chewing', name: 'Chewing', icon: 'bone' },
+  { id: 'whining', name: 'Whining', icon: 'alert' },
+  { id: 'jumping', name: 'Jumping up', icon: 'alert' },
+  { id: 'pulling', name: 'Leash pulling', icon: 'walk' },
+  { id: 'other', name: 'Other', icon: 'notes' },
+];
+export function BadSheet({ onClose, onDetails }) {
+  return (
+    <Sheet title="Uh oh" onClose={onClose}>
+      {(close) => (
+        <>
+          <div className="bad-grid">
+            {BAD.map((b) => (
+              <button
+                key={b.id}
+                className={`bad-opt${b.accident ? ' accident' : ''}`}
+                onClick={() => {
+                  if (b.accident) logAccident(b.accident);
+                  else {
+                    const rec = logBehavior({ type: b.id }, { label: 'Details', run: () => onDetails(rec) });
+                  }
+                  close();
+                }}
+              >
+                <Icon name={b.icon} size={22} />
+                <span>{b.name}</span>
+              </button>
+            ))}
+          </div>
+          <p className="muted small">One tap logs it. Accidents count toward potty patterns; the rest show up in Behavior.</p>
+        </>
+      )}
     </Sheet>
   );
 }
@@ -358,13 +400,14 @@ export function EventSheet({ ev, onClose }) {
   const [pee, setPee] = useState(!!r.pee);
   const [poop, setPoop] = useState(!!r.poop);
   const [signaled, setSignaled] = useState(!!r.signaled);
+  const [inside, setInside] = useState(!!r.inside);
   const [note, setNote] = useState(r.note || '');
   const [amount, setAmount] = useState(r.amount || '');
   const [mealId, setMealId] = useState(r.mealId || '');
-  const title = { potty: 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care' }[kind] || 'Edit';
+  const title = { potty: r.inside ? 'Accident' : 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care' }[kind] || 'Edit';
   const save = (close) => {
     const changes = { [timeKey]: fromLocalInput(time), note: note.trim() || undefined };
-    if (kind === 'potty') Object.assign(changes, { pee, poop: poop || !pee, signaled });
+    if (kind === 'potty') Object.assign(changes, { pee, poop: poop || !pee, signaled: inside ? false : signaled, inside });
     if (kind === 'meal') Object.assign(changes, { amount, mealId: mealId || undefined });
     if (kind === 'walk') changes.end = end ? fromLocalInput(end) : r.end;
     put(kind, { ...r, ...changes });
@@ -393,11 +436,18 @@ export function EventSheet({ ev, onClose }) {
           </div>
           <label className="toggle-row">
             <span>
+              <b>Inside (accident)</b>
+              <small>Went in the apartment instead of outside</small>
+            </span>
+            <input type="checkbox" checked={inside} onChange={(e) => setInside(e.target.checked)} />
+          </label>
+          {!inside && <label className="toggle-row">
+            <span>
               <b>He signaled</b>
               <small>Rang the bell, went to the door, whined to go out</small>
             </span>
             <input type="checkbox" checked={signaled} onChange={(e) => setSignaled(e.target.checked)} />
-          </label>
+          </label>}
         </>
       )}
       {kind === 'meal' && (

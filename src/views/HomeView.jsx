@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Icon, useNow, Who, Empty } from '../components/ui.jsx';
-import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet } from '../components/sheets.jsx';
+import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet } from '../components/sheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
 import { nameOf } from '../session.js';
 import {
@@ -85,9 +85,9 @@ export default function HomeView() {
           <Icon name="camera" size={24} />
           <span>Photo</span>
         </button>
-        <button className="q" onClick={() => setSheet({ type: 'weight' })}>
-          <Icon name="scale" size={24} />
-          <span>Weigh</span>
+        <button className="q q-bad" onClick={() => setSheet({ type: 'bad' })}>
+          <Icon name="alert" size={24} />
+          <span>Bad</span>
         </button>
       </section>
       <input
@@ -156,6 +156,7 @@ export default function HomeView() {
       {sheet && sheet.type === 'weight' && <WeightSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'behavior' && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'photo' && <PhotoSheet file={sheet.file} onClose={() => setSheet(null)} />}
+      {sheet && sheet.type === 'bad' && <BadSheet onClose={() => setSheet(null)} onDetails={(rec) => setSheet({ type: 'behavior', existing: rec })} />}
       {sheet && sheet.type === 'addwalk' && <AddWalkSheet onClose={() => setSheet(null)} />}
     </div>
   );
@@ -170,8 +171,10 @@ function openEvent(ev, setSheet) {
 
 function DaySummary({ events }) {
   const n = (k, f = () => true) => events.filter((e) => e.kind === k && f(e.r)).length;
-  const pee = n('potty', (r) => r.pee);
-  const poop = n('potty', (r) => r.poop);
+  const pee = n('potty', (r) => r.pee && !r.inside);
+  const poop = n('potty', (r) => r.poop && !r.inside);
+  const acc = n('potty', (r) => r.inside);
+  const bad = n('behavior', (r) => r.type !== 'good');
   const sig = n('potty', (r) => r.signaled);
   const walkMin = events.filter((e) => e.kind === 'walk' && e.r.end).reduce((a, e) => a + (new Date(e.r.end) - new Date(e.r.start)) / 60000, 0);
   if (!events.length) return null;
@@ -180,6 +183,8 @@ function DaySummary({ events }) {
       <span><Icon name="drop" size={14} /> {pee}</span>
       <span><Icon name="poop" size={14} /> {poop}</span>
       {sig > 0 && <span><Icon name="bell" size={14} /> {sig} signaled</span>}
+      {acc > 0 && <span className="bad-text"><Icon name="alert" size={14} /> {acc} inside</span>}
+      {bad > 0 && <span className="bad-text"><Icon name="notes" size={14} /> {bad} rough</span>}
       <span><Icon name="bowl" size={14} /> {n('meal')}</span>
       {walkMin > 0 && <span><Icon name="walk" size={14} /> {Math.round(walkMin)} min</span>}
       {n('treat') > 0 && <span><Icon name="bone" size={14} /> {n('treat')}</span>}
@@ -195,6 +200,10 @@ function EventRow({ ev, onOpen }) {
   if (kind === 'potty') {
     icon = r.poop && !r.pee ? 'poop' : 'drop';
     text = r.pee && r.poop ? 'Pee + poop' : r.pee ? 'Pee' : 'Poop';
+    if (r.inside) {
+      icon = 'alert';
+      text = `Accident · ${text.toLowerCase()} inside`;
+    }
     if (r.signaled) sub = 'Signaled';
   } else if (kind === 'meal') {
     icon = 'bowl';
@@ -217,7 +226,7 @@ function EventRow({ ev, onOpen }) {
     icon = 'scale';
     text = `${r.lbs} lb`;
   } else if (kind === 'behavior') {
-    icon = r.type === 'good' ? 'star' : 'notes';
+    icon = r.type === 'good' ? 'star' : 'alert';
     text = behaviorName(r.type);
   } else if (kind === 'photo') {
     icon = 'camera';
@@ -230,7 +239,7 @@ function EventRow({ ev, onOpen }) {
   if (r.note) sub = sub ? `${sub} · ${r.note}` : r.note;
   return (
     <li>
-      <button className={`event ev-${kind}${r.signaled ? ' signaled' : ''}`} onClick={onOpen}>
+      <button className={`event ev-${kind}${r.signaled ? ' signaled' : ''}${r.inside || (kind === 'behavior' && r.type !== 'good') ? ' bad' : ''}`} onClick={onOpen}>
         <span className="ev-icon"><Icon name={icon} size={18} /></span>
         <span className="ev-text">
           <b>{text}</b>

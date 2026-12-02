@@ -9,11 +9,13 @@ import { dayKey, dayLabel, clock } from '../lib/dates.js';
 
 export default function BehaviorView() {
   const notes = useKind('behavior');
+  const potty = useKind('potty');
   const [sheet, setSheet] = useState(null);
   const [filter, setFilter] = useState('all');
   const since = Date.now() - 14 * 86400000;
   const recent = notes.filter((n) => new Date(n.at).getTime() >= since);
-  const counts = BEHAVIORS.map((b) => ({ label: b.name, value: recent.filter((n) => n.type === b.id).length })).filter((c) => c.value > 0);
+  const accidents = potty.filter((p) => p.inside && new Date(p.at).getTime() >= since).length;
+  const counts = [{ label: 'Potty inside', value: accidents }, ...BEHAVIORS.map((b) => ({ label: b.name, value: recent.filter((n) => n.type === b.id).length }))].filter((c) => c.value > 0);
   const shown = [...notes].filter((n) => filter === 'all' || n.type === filter).sort((a, b) => b.at.localeCompare(a.at));
   const byDay = [];
   for (const n of shown) {

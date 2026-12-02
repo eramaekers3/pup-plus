@@ -79,9 +79,16 @@ export function logWeight(lbs, date = dayKey(), note = '') {
   const rec = put('weight', { date, lbs: +lbs, note });
   return logged(rec, `${lbs} lb saved`, [`weighed ${pupName()}`, `${lbs} lb`]);
 }
-export function logBehavior(data) {
+export function logBehavior(data, action) {
   const rec = put('behavior', { at: now(), level: 2, ...data });
-  return logged(rec, 'Noted', [`logged ${BEHAVIORS.find((b) => b.id === data.type)?.name.toLowerCase() || 'a behavior'}`, data.note || '']);
+  return logged(rec, data.note ? 'Noted' : `${behaviorName(data.type)} logged`, [`logged ${behaviorName(data.type).toLowerCase()}`, data.note || pupName()], action);
+}
+
+/** Pee or poop inside. Counts as a potty trip (for the timing guess) and as an accident. */
+export function logAccident({ pee, poop }) {
+  const what = pee && poop ? 'Pee + poop' : pee ? 'Pee' : 'Poop';
+  const rec = put('potty', { at: now(), pee: !!pee, poop: !!poop, inside: true });
+  return logged(rec, `Accident · ${what.toLowerCase()} inside`, [`logged an accident`, `${what} inside · ${clock(rec.at, false)}`]);
 }
 
 /** Delete with an Undo toast. */

@@ -53,6 +53,8 @@ export default function StatsView() {
   const sigEarly = sigRate(P.filter((p) => dayKey(p.at) < days[half]));
   const sigLate = sigRate(P.filter((p) => dayKey(p.at) >= days[half]));
 
+  const accByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: P.filter((p) => p.inside && dayKey(p.at) === k).length }));
+  const accTotal = P.filter((p) => p.inside).length;
   const tripsByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: P.filter((p) => dayKey(p.at) === k).length }));
 
   // Walks: minutes per day.
@@ -116,6 +118,17 @@ export default function StatsView() {
         <div className="card-head"><h2>Potty trips</h2></div>
         <Bars values={tripsByDay} labelEvery={1} />
       </section>
+
+      {accTotal > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Accidents inside</h2>
+            <span className="pill">{accTotal}</span>
+          </div>
+          <Bars values={accByDay} />
+          <p className="muted small">{Math.round((accTotal / P.length) * 100)}% of potty trips were inside.</p>
+        </section>
+      )}
 
       <section className="card">
         <div className="card-head">
