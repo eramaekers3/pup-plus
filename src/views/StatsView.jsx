@@ -3,7 +3,7 @@ import { Seg, Empty } from '../components/ui.jsx';
 import { Bars, HBars, WeightChart } from '../components/charts.jsx';
 import { useKind, useVersion } from '../store.js';
 import { getSession, nameOf } from '../session.js';
-import { typicalGap, mealPlan } from '../model.js';
+import { typicalGap, mealPlan, sleepMinutes } from '../model.js';
 import { dayKey, addDays, fromKey, dur, hhmmLabel } from '../lib/dates.js';
 
 const RANGES = [
@@ -18,6 +18,7 @@ export default function StatsView() {
   const potty = useKind('potty');
   const meals = useKind('meal');
   const walks = useKind('walk');
+  const sleeps = useKind('sleep');
   const weights = useKind('weight');
   const care = useKind('carelog');
   const notes = useKind('behavior');
@@ -28,7 +29,7 @@ export default function StatsView() {
   const dayLbl = (k, i) => (range <= 14 ? DOW[fromKey(k).getDay()] : i % 5 === 0 ? String(fromKey(k).getDate()) : '');
 
   const P = potty.filter((p) => inRange(p.at));
-  if (!P.length && !walks.length && !meals.length) {
+  if (!P.length && !walks.length && !meals.length && !sleeps.length) {
     return (
       <div className="view">
         <header className="view-head"><h1>Patterns</h1></header>
@@ -64,6 +65,24 @@ export default function StatsView() {
     value: Math.round(W.filter((w) => dayKey(w.start) === k).reduce((a, w) => a + (new Date(w.end) - new Date(w.start)) / 60000, 0)),
   }));
   const walkTotal = walkByDay.reduce((a, d) => a + d.value, 0);
+
+  // Sleep: hours per calendar day (a night is split at midnight), naps, night wake-ups.
+  const dayStart = (k) => fromKey(k).setHours(0, 0, 0, 0);
+  const S = sleeps.filter((x) => x.start && (x.end || x.start) >= `${days[0]}`);
+  const sleepByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: +(S.reduce((a, x) => a + sleepMinutes(x, dayStart(k), dayStart(k) + 86400000), 0) / 60).toFixed(1) }));
+  const sleepDays = sleepByDay.filter((d) => d.value > 0);
+  const avgSleep = sleepDays.length ? sleepDays.reduce((a, d) => a + d.value, 0) / sleepDays.length : 0;
+  const hourOf = (iso) => new Date(iso).getHours() + new Date(iso).getMinutes() / 60;
+  const naps = S.filter((x) => { const h = hourOf(x.start); return h >= 7 && h < 19; });
+  const nightWakes = S.filter((x) => x.end && (hourOf(x.end) >= 22 || hourOf(x.end) < 5));
+  const avgClock = (hrs) => {
+    if (!hrs.length) return '—';
+    const m = Math.round((hrs.reduce((a, h) => a + h, 0) / hrs.length) * 60) % 1440;
+    return `${Math.floor(m / 60) % 12 || 12}:${String(m % 60).padStart(2, '0')}${m < 720 ? 'a' : 'p'}`;
+  };
+  const upTimes = days.map((k) => S.filter((x) => x.end && dayKey(x.end) === k && hourOf(x.end) >= 4 && hourOf(x.end) < 11).map((x) => hourOf(x.end)).sort((a, b) => b - a)[0]).filter((h) => h != null);
+  const bedTimes = days.map((k) => S.filter((x) => dayKey(x.start) === k && hourOf(x.start) >= 18).map((x) => hourOf(x.start)).sort((a, b) => b - a)[0]).filter((h) => h != null);
+  const sleepDaysCount = Math.max(1, sleepDays.length);
 
   // Meals on schedule.
   const plan = mealPlan();
@@ -150,6 +169,22 @@ export default function StatsView() {
         <Bars values={walkByDay} />
         <p className="muted small">{W.length} walks · {W.length ? dur(walkTotal / W.length) : '0 min'} average</p>
       </section>
+
+      {S.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Sleep</h2>
+            <span className="pill">{avgSleep.toFixed(1)}h a day</span>
+          </div>
+          <Bars values={sleepByDay} unit="h" tone="sleep" />
+          <div className="facts">
+            <div><b>{avgClock(upTimes)}</b><small>up for the day</small></div>
+            <div><b>{avgClock(bedTimes)}</b><small>bedtime</small></div>
+            <div><b>{(nightWakes.length / sleepDaysCount).toFixed(1)}</b><small>night wake-ups</small></div>
+          </div>
+          <p className="muted small">{(naps.length / sleepDaysCount).toFixed(1)} naps a day · {naps.length ? dur(naps.reduce((a, x) => a + sleepMinutes(x, 0, Infinity), 0) / naps.length) : '0 min'} typical nap</p>
+        </section>
+      )}
 
       {plan.length > 0 && (
         <section className="card">

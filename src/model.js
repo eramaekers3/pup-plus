@@ -19,7 +19,7 @@
 import { put, list, get, remove, restore } from './store.js';
 import { getSession, myName, pupName } from './session.js';
 import { pingPartner } from './lib/push.js';
-import { dayKey, addDays, clock, daysBetween, toMin } from './lib/dates.js';
+import { dayKey, addDays, clock, daysBetween, toMin, dur } from './lib/dates.js';
 import { toast } from './components/toast.js';
 import { seedTraining } from './training.js';
 
@@ -72,6 +72,31 @@ export function endWalk(w) {
   return rec;
 }
 
+/* ---------- Sleep ---------- */
+//   sleep { start, end?, where: 'crate'|'bed'|'other' }   end missing = asleep right now
+
+export const asleep = () => list('sleep').find((x) => !x.end) || null;
+export function startSleep(where = 'crate') {
+  const rec = put('sleep', { start: now(), where });
+  toast(`${pupName()} is asleep`, { undo: () => remove(rec.id) });
+  pingPartner(`${pupName()} is asleep`, `${where === 'crate' ? 'In the crate' : 'Napping'} · ${clock(rec.start, false)}`, 'sleep');
+  return rec;
+}
+export function endSleep(x) {
+  const rec = put('sleep', { ...x, end: now() });
+  const min = Math.round((new Date(rec.end) - new Date(rec.start)) / 60000);
+  // Puppies usually need to go right after waking: offer it in one tap.
+  toast(`Awake · slept ${dur(min)}`, { undo: () => put('sleep', { ...rec, end: undefined }), action: { label: 'Took out', run: () => logPotty({ pee: true }) }, ms: 7000 });
+  pingPartner(`${pupName()} woke up`, `Slept ${dur(min)}`, 'sleep');
+  return rec;
+}
+/** Minutes asleep (counting only the part inside [from, to)). */
+export function sleepMinutes(x, from, to) {
+  const a = Math.max(new Date(x.start).getTime(), from);
+  const b = Math.min(x.end ? new Date(x.end).getTime() : Date.now(), to);
+  return Math.max(0, (b - a) / 60000);
+}
+
 export function logCare(item, note = '') {
   const rec = put('carelog', { itemId: item.id, at: now(), note });
   return logged(rec, `${item.name} done`, [`did ${item.name.toLowerCase()}`, `for ${pupName()}`]);
@@ -103,7 +128,7 @@ export function removeWithUndo(id, label = 'Deleted') {
 const atOf = (r) => r.at || r.start || (r.date ? `${r.date}T12:00:00` : r.created);
 export const onDay = (r, date) => dayKey(atOf(r)) === date;
 
-export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first', 'session'];
+export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first', 'session', 'sleep'];
 export function eventsOn(date) {
   const out = [];
   for (const k of EVENT_KINDS) for (const r of list(k)) if (onDay(r, date)) out.push({ kind: k, r, at: atOf(r) });

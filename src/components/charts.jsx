@@ -35,10 +35,10 @@ export function WeightChart({ weights }) {
 }
 
 /** Vertical bars. values: [{ label, value, sub? }] */
-export function Bars({ values, height = 110, unit = '', highlight, labelEvery = 1 }) {
+export function Bars({ values, height = 110, unit = "", highlight, labelEvery = 1, tone }) {
   const max = Math.max(1, ...values.map((v) => v.value));
   return (
-    <div className="bars" style={{ height }}>
+    <div className={`bars${tone ? ` ${tone}` : ""}`} style={{ height }}>
       {values.map((v, i) => (
         <div key={i} className={`bar${highlight === i ? ' hi' : ''}`} title={`${v.label}: ${v.value}${unit}`}>
           <span className="bar-fill" style={{ height: `${(v.value / max) * 100}%` }}>

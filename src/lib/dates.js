@@ -28,10 +28,11 @@ export const toMin = (t) => {
 };
 
 /** "12m", "2h 5m", "3d" */
-export function ago(ms) {
+export function ago(ms, compact = false) {
   const m = Math.max(0, Math.round(ms / 60000));
   if (m < 60) return `${m}m`;
   const h = Math.floor(m / 60);
+  if (h < 24 && compact) return m % 60 ? `${h}h${String(m % 60).padStart(2, '0')}` : `${h}h`;
   if (h < 24) return m % 60 ? `${h}h ${m % 60}m` : `${h}h`;
   return `${Math.floor(h / 24)}d`;
 }

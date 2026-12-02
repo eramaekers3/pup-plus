@@ -4,7 +4,7 @@ import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSh
 import { useKind, useVersion, get } from '../store.js';
 import { nameOf } from '../session.js';
 import {
-  logPotty, logMeal, logTreat, logWater, startWalk, endWalk, activeWalk, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
+  logPotty, logMeal, logTreat, logWater, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
   typicalGap, behaviorName,
 } from '../model.js';
 import { dayKey, addDays, dayLabel, clock, ago, hhmmLabel, dur, toMin } from '../lib/dates.js';
@@ -16,8 +16,11 @@ export default function HomeView() {
   const [sheet, setSheet] = useState(null);
   const photoInput = useRef(null);
   useKind('walk');
+  useKind('sleep');
 
   const walk = activeWalk();
+  const nap = asleep();
+  const lastSleep = lastOf('sleep', (x) => x.end);
   const next = nextMeal();
   const lastPotty = lastOf('potty');
   const lastMeal = lastOf('meal');
@@ -28,7 +31,7 @@ export default function HomeView() {
   const events = eventsOn(day);
   const isToday = day === dayKey();
 
-  const since = (r, key = 'at') => (r ? ago(now - new Date(r[key]).getTime()) : '—');
+  const since = (r, key = 'at') => (r ? ago(now - new Date(r[key]).getTime(), true) : '—');
   const nextPotty = lastPotty && gap ? new Date(new Date(lastPotty.at).getTime() + gap * 60000) : null;
 
   return (
@@ -46,10 +49,24 @@ export default function HomeView() {
         </div>
       )}
 
-      <div className="since">
+      {nap && (
+        <div className="walk-banner sleep-banner">
+          <Icon name="moon" size={20} />
+          <div>
+            <b>Asleep · {ago(now - new Date(nap.start).getTime())}</b>
+            <small>Since {clock(nap.start)}{nap.where === 'crate' ? ' in the crate' : ''} · {nameOf(nap.by)}</small>
+          </div>
+          <button className="btn primary small" onClick={() => endSleep(nap)}>
+            <Icon name="sunrise" size={16} /> Woke up
+          </button>
+        </div>
+      )}
+
+      <div className="since four">
         <div><small>Potty</small><b>{since(lastPotty)}</b></div>
         <div><small>Meal</small><b>{since(lastMeal)}</b></div>
         <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
+        <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
       </div>
 
       <section className="quick">
@@ -73,19 +90,23 @@ export default function HomeView() {
           <Icon name={walk ? 'stop' : 'walk'} size={26} />
           <span>{walk ? 'End walk' : 'Walk'}</span>
         </button>
-        <button className="q" onClick={() => logTreat()}>
+        <button className={`q q-sleep${nap ? ' on' : ''}`} onClick={() => (nap ? endSleep(nap) : startSleep())}>
+          <Icon name={nap ? 'sunrise' : 'moon'} size={26} />
+          <span>{nap ? 'Woke up' : 'Sleep'}</span>
+        </button>
+        <button className="q sm" onClick={() => logTreat()}>
           <Icon name="bone" size={24} />
           <span>Treat</span>
         </button>
-        <button className="q" onClick={() => logWater()}>
+        <button className="q sm" onClick={() => logWater()}>
           <Icon name="water" size={24} />
           <span>Water</span>
         </button>
-        <button className="q" onClick={() => photoInput.current.click()}>
+        <button className="q sm" onClick={() => photoInput.current.click()}>
           <Icon name="camera" size={24} />
           <span>Photo</span>
         </button>
-        <button className="q q-bad" onClick={() => setSheet({ type: 'bad' })}>
+        <button className="q sm q-bad" onClick={() => setSheet({ type: 'bad' })}>
           <Icon name="alert" size={24} />
           <span>Bad</span>
         </button>
@@ -147,9 +168,14 @@ export default function HomeView() {
             ))}
           </ul>
         )}
-        <button className="btn ghost small add-walk" onClick={() => setSheet({ type: 'addwalk' })}>
-          <Icon name="plus" size={16} /> Add a walk you forgot to start
-        </button>
+        <div className="add-row">
+          <button className="btn ghost small" onClick={() => setSheet({ type: 'addwalk' })}>
+            <Icon name="plus" size={16} /> Missed walk
+          </button>
+          <button className="btn ghost small" onClick={() => setSheet({ type: 'addsleep' })}>
+            <Icon name="plus" size={16} /> Missed sleep
+          </button>
+        </div>
       </section>
 
       {sheet && sheet.type === 'event' && <EventSheet ev={sheet.ev} onClose={() => setSheet(null)} />}
@@ -158,6 +184,7 @@ export default function HomeView() {
       {sheet && sheet.type === 'photo' && <PhotoSheet file={sheet.file} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'bad' && <BadSheet onClose={() => setSheet(null)} onDetails={(rec) => setSheet({ type: 'behavior', existing: rec })} />}
       {sheet && sheet.type === 'addwalk' && <AddWalkSheet onClose={() => setSheet(null)} />}
+      {sheet && sheet.type === 'addsleep' && <AddWalkSheet kind="sleep" onClose={() => setSheet(null)} />}
     </div>
   );
 }
@@ -177,6 +204,7 @@ function DaySummary({ events }) {
   const acc = n('potty', (r) => r.inside);
   const bad = n('behavior', (r) => r.type !== 'good');
   const sig = n('potty', (r) => r.signaled);
+  const sleepMin = events.filter((e) => e.kind === 'sleep').reduce((a, e) => a + ((e.r.end ? new Date(e.r.end) : new Date()) - new Date(e.r.start)) / 60000, 0);
   const walkMin = events.filter((e) => e.kind === 'walk' && e.r.end).reduce((a, e) => a + (new Date(e.r.end) - new Date(e.r.start)) / 60000, 0);
   if (!events.length) return null;
   return (
@@ -188,6 +216,7 @@ function DaySummary({ events }) {
       {bad > 0 && <span className="bad-text"><Icon name="notes" size={14} /> {bad} rough</span>}
       <span><Icon name="bowl" size={14} /> {n('meal')}</span>
       {walkMin > 0 && <span><Icon name="walk" size={14} /> {Math.round(walkMin)} min</span>}
+      {sleepMin > 0 && <span><Icon name="moon" size={14} /> {dur(sleepMin)}</span>}
       {n('treat') > 0 && <span><Icon name="bone" size={14} /> {n('treat')}</span>}
     </div>
   );
@@ -217,6 +246,10 @@ function EventRow({ ev, onOpen }) {
   } else if (kind === 'water') {
     icon = 'water';
     text = 'Water refilled';
+  } else if (kind === 'sleep') {
+    icon = 'moon';
+    text = r.end ? `Slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}` : 'Sleeping';
+    sub = `${r.end ? `${clock(r.start)}–${clock(r.end)}` : `since ${clock(r.start)}`}${r.where === 'crate' ? ' · crate' : r.where === 'bed' ? ' · bed' : ''}`;
   } else if (kind === 'walk') {
     icon = 'walk';
     text = r.end ? `Walk · ${Math.round((new Date(r.end) - new Date(r.start)) / 60000)} min` : 'Walk in progress';

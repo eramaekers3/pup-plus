@@ -394,7 +394,9 @@ function CareHistory({ item }) {
 /* ---------- Edit any logged event from the Today feed ---------- */
 export function EventSheet({ ev, onClose }) {
   const { kind, r } = ev;
-  const timeKey = kind === 'walk' ? 'start' : 'at';
+  const spans = kind === 'walk' || kind === 'sleep';
+  const timeKey = spans ? 'start' : 'at';
+  const [where, setWhere] = useState(r.where || 'crate');
   const [time, setTime] = useState(toLocalInput(r[timeKey]));
   const [end, setEnd] = useState(r.end ? toLocalInput(r.end) : '');
   const [pee, setPee] = useState(!!r.pee);
@@ -404,12 +406,13 @@ export function EventSheet({ ev, onClose }) {
   const [note, setNote] = useState(r.note || '');
   const [amount, setAmount] = useState(r.amount || '');
   const [mealId, setMealId] = useState(r.mealId || '');
-  const title = { potty: r.inside ? 'Accident' : 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care' }[kind] || 'Edit';
+  const title = { potty: r.inside ? 'Accident' : 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care', sleep: 'Sleep' }[kind] || 'Edit';
   const save = (close) => {
     const changes = { [timeKey]: fromLocalInput(time), note: note.trim() || undefined };
     if (kind === 'potty') Object.assign(changes, { pee, poop: poop || !pee, signaled: inside ? false : signaled, inside });
     if (kind === 'meal') Object.assign(changes, { amount, mealId: mealId || undefined });
-    if (kind === 'walk') changes.end = end ? fromLocalInput(end) : r.end;
+    if (spans) changes.end = end ? fromLocalInput(end) : r.end;
+    if (kind === 'sleep') changes.where = where;
     put(kind, { ...r, ...changes });
     close();
   };
@@ -464,11 +467,18 @@ export function EventSheet({ ev, onClose }) {
           </Field>
         </>
       )}
-      <Field label={kind === 'walk' ? 'Started' : 'Time'}>
+      {kind === 'sleep' && (
+        <div className="chips">
+          {SLEEP_WHERE.map((w) => (
+            <button key={w.id} className={`chip${where === w.id ? ' on' : ''}`} onClick={() => setWhere(w.id)}>{w.name}</button>
+          ))}
+        </div>
+      )}
+      <Field label={kind === 'sleep' ? 'Fell asleep' : spans ? 'Started' : 'Time'}>
         <input className="input" type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} />
       </Field>
-      {kind === 'walk' && (
-        <Field label="Ended">
+      {spans && (
+        <Field label={kind === 'sleep' ? 'Woke up' : 'Ended'}>
           <input className="input" type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
         </Field>
       )}
@@ -481,13 +491,20 @@ export function EventSheet({ ev, onClose }) {
 }
 
 /* ---------- Add a walk after the fact ---------- */
-export function AddWalkSheet({ onClose }) {
-  const [start, setStart] = useState(toLocalInput(new Date(Date.now() - 30 * 60000).toISOString()));
-  const [min, setMin] = useState('30');
+export const SLEEP_WHERE = [
+  { id: 'crate', name: 'Crate' },
+  { id: 'bed', name: 'Our bed / couch' },
+  { id: 'other', name: 'Somewhere else' },
+];
+export function AddWalkSheet({ onClose, kind = 'walk' }) {
+  const isSleep = kind === 'sleep';
+  const [start, setStart] = useState(toLocalInput(new Date(Date.now() - (isSleep ? 60 : 30) * 60000).toISOString()));
+  const [min, setMin] = useState(isSleep ? '60' : '30');
+  const [where, setWhere] = useState('crate');
   const [note, setNote] = useState('');
   return (
     <Sheet
-      title="Add a walk"
+      title={isSleep ? 'Add a sleep' : 'Add a walk'}
       onClose={onClose}
       actions={(close) => (
         <button
@@ -495,8 +512,8 @@ export function AddWalkSheet({ onClose }) {
           disabled={!(+min > 0)}
           onClick={() => {
             const s = fromLocalInput(start);
-            put('walk', { start: s, end: new Date(new Date(s).getTime() + +min * 60000).toISOString(), note: note.trim() || undefined });
-            toast('Walk saved');
+            put(kind, { start: s, end: new Date(new Date(s).getTime() + +min * 60000).toISOString(), note: note.trim() || undefined, ...(isSleep ? { where } : {}) });
+            toast(isSleep ? 'Sleep saved' : 'Walk saved');
             close();
           }}
         >
@@ -504,14 +521,21 @@ export function AddWalkSheet({ onClose }) {
         </button>
       )}
     >
-      <Field label="Started">
+      {isSleep && (
+        <div className="chips">
+          {SLEEP_WHERE.map((w) => (
+            <button key={w.id} className={`chip${where === w.id ? ' on' : ''}`} onClick={() => setWhere(w.id)}>{w.name}</button>
+          ))}
+        </div>
+      )}
+      <Field label={isSleep ? 'Fell asleep' : 'Started'}>
         <input className="input" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
       </Field>
       <Field label="Minutes">
         <input className="input" type="number" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} />
       </Field>
       <Field label="Note">
-        <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Around the lake" />
+        <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={isSleep ? 'Woke up whining' : 'Around the lake'} />
       </Field>
     </Sheet>
   );
