@@ -1,0 +1,200 @@
+import { useState } from 'react';
+import { Seg, Empty } from '../components/ui.jsx';
+import { Bars, HBars, WeightChart } from '../components/charts.jsx';
+import { useKind, useVersion } from '../store.js';
+import { getSession, nameOf } from '../session.js';
+import { typicalGap, mealPlan } from '../model.js';
+import { dayKey, addDays, fromKey, dur, hhmmLabel } from '../lib/dates.js';
+
+const RANGES = [
+  { id: 7, name: '7 days' },
+  { id: 14, name: '14 days' },
+  { id: 30, name: '30 days' },
+];
+const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+
+export default function StatsView() {
+  useVersion();
+  const potty = useKind('potty');
+  const meals = useKind('meal');
+  const walks = useKind('walk');
+  const weights = useKind('weight');
+  const care = useKind('carelog');
+  const notes = useKind('behavior');
+  const [range, setRange] = useState(14);
+  const today = dayKey();
+  const days = Array.from({ length: range }, (_, i) => addDays(today, i - range + 1));
+  const inRange = (iso) => iso && dayKey(iso) >= days[0];
+  const dayLbl = (k, i) => (range <= 14 ? DOW[fromKey(k).getDay()] : i % 5 === 0 ? String(fromKey(k).getDate()) : '');
+
+  const P = potty.filter((p) => inRange(p.at));
+  if (!P.length && !walks.length && !meals.length) {
+    return (
+      <div className="view">
+        <header className="view-head"><h1>Patterns</h1></header>
+        <Empty icon="stats" title="Patterns show up after a few days">Keep logging potty trips, meals and walks.</Empty>
+      </div>
+    );
+  }
+
+  // Potty by hour of day: when he usually needs to go.
+  const hours = Array.from({ length: 24 }, (_, h) => ({ label: h % 6 === 0 ? `${h % 12 || 12}${h < 12 ? 'a' : 'p'}` : '', value: P.filter((p) => new Date(p.at).getHours() === h).length }));
+  const peak = hours.reduce((b, h, i) => (h.value > hours[b].value ? i : b), 0);
+  const gap = typicalGap(range);
+
+  // Signaling: share of trips where he asked to go out.
+  const sigByDay = days.map((k, i) => {
+    const t = P.filter((p) => dayKey(p.at) === k);
+    return { label: dayLbl(k, i), value: t.length ? Math.round((t.filter((p) => p.signaled).length / t.length) * 100) : 0 };
+  });
+  const sigAll = P.length ? Math.round((P.filter((p) => p.signaled).length / P.length) * 100) : 0;
+  const half = Math.floor(days.length / 2);
+  const sigRate = (list) => (list.length ? Math.round((list.filter((p) => p.signaled).length / list.length) * 100) : null);
+  const sigEarly = sigRate(P.filter((p) => dayKey(p.at) < days[half]));
+  const sigLate = sigRate(P.filter((p) => dayKey(p.at) >= days[half]));
+
+  const tripsByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: P.filter((p) => dayKey(p.at) === k).length }));
+
+  // Walks: minutes per day.
+  const W = walks.filter((w) => w.end && inRange(w.start));
+  const walkByDay = days.map((k, i) => ({
+    label: dayLbl(k, i),
+    value: Math.round(W.filter((w) => dayKey(w.start) === k).reduce((a, w) => a + (new Date(w.end) - new Date(w.start)) / 60000, 0)),
+  }));
+  const walkTotal = walkByDay.reduce((a, d) => a + d.value, 0);
+
+  // Meals on schedule.
+  const plan = mealPlan();
+  const M = meals.filter((m) => inRange(m.at));
+  const planned = plan.length * days.length;
+  const onTime = M.filter((m) => {
+    const p = m.mealId && plan.find((x) => x.id === m.mealId);
+    if (!p) return false;
+    const d = new Date(m.at);
+    const [h, mm] = p.time.split(':').map(Number);
+    return Math.abs(d.getHours() * 60 + d.getMinutes() - (h * 60 + mm)) <= 45;
+  }).length;
+  const avgTime = plan.map((p) => {
+    const ts = M.filter((m) => m.mealId === p.id).map((m) => new Date(m.at).getHours() * 60 + new Date(m.at).getMinutes());
+    if (!ts.length) return null;
+    const a = Math.round(ts.reduce((x, y) => x + y, 0) / ts.length);
+    return { label: p.label, planned: hhmmLabel(p.time), actual: hhmmLabel(`${Math.floor(a / 60)}:${a % 60}`) };
+  }).filter(Boolean);
+
+  // Who did what.
+  const people = getSession().members;
+  const tally = (list, uid) => list.filter((r) => r.by === uid).length;
+  const who = people.map((m) => ({
+    name: nameOf(m.user_id),
+    potty: tally(P, m.user_id),
+    meals: tally(M, m.user_id),
+    walks: tally(W, m.user_id),
+    care: tally(care.filter((c) => inRange(c.at)), m.user_id),
+  }));
+
+  const N = notes.filter((n) => inRange(n.at) && n.type !== 'good');
+  const notesByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: N.filter((n) => dayKey(n.at) === k).length }));
+
+  return (
+    <div className="view">
+      <header className="view-head">
+        <h1>Patterns</h1>
+      </header>
+      <Seg value={range} options={RANGES} onChange={setRange} small />
+
+      <section className="card">
+        <div className="card-head"><h2>When he needs to go</h2></div>
+        <Bars values={hours} highlight={peak} />
+        <div className="facts">
+          <div><b>{(P.length / range).toFixed(1)}</b><small>trips a day</small></div>
+          <div><b>{gap ? dur(gap) : '—'}</b><small>usual gap</small></div>
+          <div><b>{hours[peak].value ? `${peak % 12 || 12}${peak < 12 ? 'a' : 'p'}` : '—'}</b><small>busiest hour</small></div>
+        </div>
+      </section>
+
+      <section className="card">
+        <div className="card-head"><h2>Potty trips</h2></div>
+        <Bars values={tripsByDay} labelEvery={1} />
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Signaling</h2>
+          <span className="pill">{sigAll}%</span>
+        </div>
+        <Bars values={sigByDay} unit="%" />
+        <p className="muted small">
+          Share of trips where he asked to go out.
+          {sigEarly != null && sigLate != null ? ` ${sigLate >= sigEarly ? 'Up' : 'Down'} from ${sigEarly}% to ${sigLate}% over this range.` : ''}
+        </p>
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Walks</h2>
+          <span className="pill">{dur(walkTotal)}</span>
+        </div>
+        <Bars values={walkByDay} />
+        <p className="muted small">{W.length} walks · {W.length ? dur(walkTotal / W.length) : '0 min'} average</p>
+      </section>
+
+      {plan.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Meals</h2>
+            <span className="pill">{planned ? Math.round((onTime / planned) * 100) : 0}% on time</span>
+          </div>
+          {avgTime.length > 0 ? (
+            <div className="meal-times">
+              {avgTime.map((a) => (
+                <div key={a.label}>
+                  <b>{a.label}</b>
+                  <span className="muted">planned {a.planned}</span>
+                  <span>avg {a.actual}</span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted small">Log meals to see how close you are to the schedule.</p>
+          )}
+        </section>
+      )}
+
+      {weights.length > 1 && (
+        <section className="card">
+          <div className="card-head"><h2>Growth</h2></div>
+          <WeightChart weights={weights} />
+        </section>
+      )}
+
+      {N.length > 0 && (
+        <section className="card">
+          <div className="card-head"><h2>Rough moments</h2></div>
+          <Bars values={notesByDay} />
+        </section>
+      )}
+
+      {who.length > 1 && (
+        <section className="card">
+          <div className="card-head"><h2>Who did what</h2></div>
+          <table className="who-table">
+            <thead>
+              <tr><th></th><th>Potty</th><th>Meals</th><th>Walks</th><th>Care</th></tr>
+            </thead>
+            <tbody>
+              {who.map((w) => (
+                <tr key={w.name}><th>{w.name}</th><td>{w.potty}</td><td>{w.meals}</td><td>{w.walks}</td><td>{w.care}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
+      )}
+      {who.length === 1 && (
+        <section className="card">
+          <div className="card-head"><h2>Logged by you</h2></div>
+          <HBars values={[{ label: 'Potty', value: who[0].potty }, { label: 'Meals', value: who[0].meals }, { label: 'Walks', value: who[0].walks }]} />
+        </section>
+      )}
+    </div>
+  );
+}

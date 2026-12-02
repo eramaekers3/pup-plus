@@ -1,0 +1,209 @@
+// What pup+ keeps, and the small helpers every screen uses.
+//
+// Record kinds:
+//   profile   { birthday, breed, homeDate, photoPath }            (id = household id)
+//   potty     { at, pee, poop, signaled }
+//   meal      { at, mealId?, amount?, note? }
+//   treat     { at, note? }
+//   water     { at }
+//   walk      { start, end?, note? }      end missing = walk in progress (both phones see it)
+//   mealplan  { label, time 'HH:MM', amount, order, active }
+//   careitem  { name, type, everyDays, nextDate?, note?, order }
+//   carelog   { itemId, at, note? }
+//   weight    { date, lbs, note? }
+//   photo     { path, w, h, caption?, at, weekly?, week? }
+//   first     { title, date, note?, photoPath? }
+//   behavior  { at, type, note?, worked?, level 1–3 }
+// Every record also has `by` (who logged it) and `created`.
+
+import { put, list, get, remove, restore } from './store.js';
+import { getSession, myName, pupName } from './session.js';
+import { pingPartner } from './lib/push.js';
+import { dayKey, addDays, clock, daysBetween, toMin } from './lib/dates.js';
+import { toast } from './components/toast.js';
+
+export const now = () => new Date().toISOString();
+const hid = () => getSession().household && getSession().household.id;
+export const profile = () => get(hid()) || {};
+export const saveProfile = (changes) => put('profile', { ...profile(), ...changes, id: hid() });
+
+/* ---------- Logging (with Undo and a ping to the other phone) ---------- */
+
+function logged(rec, label, ping, action) {
+  toast(label, { undo: () => remove(rec.id), id: rec.id, action });
+  if (ping) pingPartner(`${myName()} ${ping[0]}`, ping[1]);
+  return rec;
+}
+
+export function logPotty({ pee, poop, signaled = false, at = now() }) {
+  const what = pee && poop ? 'Pee + poop' : pee ? 'Pee' : 'Poop';
+  const rec = put('potty', { at, pee: !!pee, poop: !!poop, signaled });
+  // One tap logs it; the toast offers "He signaled" for bell/door training.
+  const action = signaled ? null : { label: 'Signaled', run: () => put('potty', { ...rec, signaled: true }) };
+  return logged(rec, what, [`took ${pupName()} out`, `${what} · ${clock(at, false)}`], action);
+}
+
+export function nextMeal(date = dayKey()) {
+  const plan = mealPlan();
+  const fed = mealsOn(date);
+  return plan.find((m) => !fed.some((f) => f.mealId === m.id)) || null;
+}
+export function logMeal({ mealId, at = now(), amount } = {}) {
+  const m = mealId ? get(mealId) : nextMeal();
+  const rec = put('meal', { at, mealId: m ? m.id : undefined, amount: amount || (m && m.amount) || '' });
+  const label = m ? m.label : 'Meal';
+  return logged(rec, `${label} logged`, [`fed ${pupName()}`, `${label}${m && m.amount ? ` · ${m.amount}` : ''}`]);
+}
+export const logTreat = (note = '') => logged(put('treat', { at: now(), note }), 'Treat logged', null);
+export const logWater = () => logged(put('water', { at: now() }), 'Water refilled', null);
+
+export const activeWalk = () => list('walk').find((w) => !w.end) || null;
+export function startWalk() {
+  const rec = put('walk', { start: now() });
+  pingPartner(`${myName()} took ${pupName()} for a walk`, `Started ${clock(rec.start, false)}`, 'walk');
+  return rec;
+}
+export function endWalk(w) {
+  const rec = put('walk', { ...w, end: now() });
+  const min = Math.round((new Date(rec.end) - new Date(rec.start)) / 60000);
+  toast(`Walk saved · ${min} min`, { undo: () => put('walk', { ...rec, end: undefined }) });
+  pingPartner(`${pupName()} is back from a walk`, `${min} min with ${myName()}`, 'walk');
+  return rec;
+}
+
+export function logCare(item, note = '') {
+  const rec = put('carelog', { itemId: item.id, at: now(), note });
+  return logged(rec, `${item.name} done`, [`did ${item.name.toLowerCase()}`, `for ${pupName()}`]);
+}
+export function logWeight(lbs, date = dayKey(), note = '') {
+  const rec = put('weight', { date, lbs: +lbs, note });
+  return logged(rec, `${lbs} lb saved`, [`weighed ${pupName()}`, `${lbs} lb`]);
+}
+export function logBehavior(data) {
+  const rec = put('behavior', { at: now(), level: 2, ...data });
+  return logged(rec, 'Noted', [`logged ${BEHAVIORS.find((b) => b.id === data.type)?.name.toLowerCase() || 'a behavior'}`, data.note || '']);
+}
+
+/** Delete with an Undo toast. */
+export function removeWithUndo(id, label = 'Deleted') {
+  remove(id);
+  toast(label, { undo: () => restore(id) });
+}
+
+/* ---------- Day view ---------- */
+
+const atOf = (r) => r.at || r.start || (r.date ? `${r.date}T12:00:00` : r.created);
+export const onDay = (r, date) => dayKey(atOf(r)) === date;
+
+export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first'];
+export function eventsOn(date) {
+  const out = [];
+  for (const k of EVENT_KINDS) for (const r of list(k)) if (onDay(r, date)) out.push({ kind: k, r, at: atOf(r) });
+  return out.sort((a, b) => b.at.localeCompare(a.at));
+}
+
+export const mealPlan = () =>
+  list('mealplan')
+    .filter((m) => m.active !== false)
+    .sort((a, b) => toMin(a.time) - toMin(b.time) || (a.order || 0) - (b.order || 0));
+export const mealsOn = (date) => list('meal').filter((m) => onDay(m, date));
+
+export function lastOf(kind, test = () => true) {
+  let best = null;
+  for (const r of list(kind)) if (test(r) && (!best || atOf(r) > atOf(best))) best = r;
+  return best;
+}
+
+/* ---------- Care ---------- */
+
+export const CARE_TYPES = [
+  { id: 'flea', name: 'Flea & tick', every: 30 },
+  { id: 'heartworm', name: 'Heartworm', every: 30 },
+  { id: 'nails', name: 'Nail trim', every: 14 },
+  { id: 'bath', name: 'Bath', every: 21 },
+  { id: 'brush', name: 'Brushing', every: 1 },
+  { id: 'groomer', name: 'Groomer', every: 56 },
+  { id: 'custom', name: 'Other', every: 30 },
+];
+export const careItems = () => list('careitem').sort((a, b) => (a.order || 0) - (b.order || 0));
+export const careLogs = (itemId) => list('carelog').filter((l) => l.itemId === itemId).sort((a, b) => b.at.localeCompare(a.at));
+
+/** { last, due (day key), daysLeft, state: 'never'|'ok'|'soon'|'due'|'late' } */
+export function careStatus(item, today = dayKey()) {
+  const last = careLogs(item.id)[0];
+  let due = null;
+  if (item.nextDate) due = item.nextDate;
+  if (last) {
+    const fromLast = addDays(dayKey(last.at), item.everyDays || 30);
+    if (!due || dayKey(last.at) >= due) due = fromLast;
+  }
+  if (!due) return { last: null, due: null, daysLeft: null, state: 'never' };
+  const daysLeft = daysBetween(today, due);
+  const state = daysLeft < 0 ? 'late' : daysLeft === 0 ? 'due' : daysLeft <= Math.max(1, Math.round((item.everyDays || 30) / 7)) ? 'soon' : 'ok';
+  return { last, due, daysLeft, state };
+}
+
+/** Days in a row (through today, or through yesterday if not done yet today). */
+export function streak(itemId, today = dayKey()) {
+  const days = new Set(careLogs(itemId).map((l) => dayKey(l.at)));
+  let d = days.has(today) ? today : addDays(today, -1);
+  let n = 0;
+  while (days.has(d)) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}
+
+export const DEFAULT_CARE = [
+  { type: 'flea', name: 'Flea & tick', everyDays: 30 },
+  { type: 'heartworm', name: 'Heartworm', everyDays: 30 },
+  { type: 'nails', name: 'Nail trim', everyDays: 14 },
+  { type: 'bath', name: 'Bath', everyDays: 21 },
+  { type: 'brush', name: 'Brushing', everyDays: 1 },
+  { type: 'groomer', name: 'Groomer', everyDays: 56 },
+];
+export const DEFAULT_MEALS = [
+  { label: 'Breakfast', time: '07:00', amount: '' },
+  { label: 'Lunch', time: '12:00', amount: '' },
+  { label: 'Dinner', time: '17:00', amount: '' },
+];
+/** First-time setup for a new pup. */
+export function seedNewPup() {
+  DEFAULT_CARE.forEach((c, i) => put('careitem', { ...c, order: i }));
+  DEFAULT_MEALS.forEach((m, i) => put('mealplan', { ...m, order: i, active: true }));
+}
+
+/* ---------- Behavior ---------- */
+
+export const BEHAVIORS = [
+  { id: 'biting', name: 'Biting / nipping' },
+  { id: 'chewing', name: 'Chewing' },
+  { id: 'barking', name: 'Barking' },
+  { id: 'whining', name: 'Whining' },
+  { id: 'jumping', name: 'Jumping up' },
+  { id: 'pulling', name: 'Leash pulling' },
+  { id: 'zoomies', name: 'Zoomies' },
+  { id: 'good', name: 'Good moment' },
+  { id: 'other', name: 'Other' },
+];
+export const behaviorName = (id) => (BEHAVIORS.find((b) => b.id === id) || BEHAVIORS[BEHAVIORS.length - 1]).name;
+
+/* ---------- Potty patterns ---------- */
+
+/** Typical time between potty trips (daytime only), from the last 14 days. Minutes, or null. */
+export function typicalGap(days = 14) {
+  const since = Date.now() - days * 86400000;
+  const times = list('potty')
+    .map((p) => new Date(p.at).getTime())
+    .filter((t) => t >= since)
+    .sort((a, b) => a - b);
+  const gaps = [];
+  for (let i = 1; i < times.length; i++) {
+    const g = (times[i] - times[i - 1]) / 60000;
+    if (g >= 15 && g <= 6 * 60) gaps.push(g); // skip doubles and overnight
+  }
+  if (gaps.length < 4) return null;
+  gaps.sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)];
+}

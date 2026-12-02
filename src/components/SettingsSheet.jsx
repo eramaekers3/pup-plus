@@ -1,0 +1,243 @@
+import { useEffect, useRef, useState } from 'react';
+import { Sheet, Field, Icon, Seg } from './ui.jsx';
+import { put, useKind, useSyncStatus } from '../store.js';
+import { useSession, renamePup, setMyName, signOut } from '../session.js';
+import { profile, saveProfile, removeWithUndo } from '../model.js';
+import { ACCENTS, MODES, useThemePrefs, setTheme } from '../lib/theme.js';
+import { enablePush, disablePush, currentSubscription, pushSupported, isStandalone } from '../lib/push.js';
+import { uploadPhoto } from '../lib/photos.js';
+import { Thumb } from '../views/PhotosView.jsx';
+import { hhmmLabel, ageLabel, toMin } from '../lib/dates.js';
+import { toast } from './toast.js';
+
+export default function SettingsSheet({ onClose }) {
+  const s = useSession();
+  useKind('profile');
+  const p = profile();
+  const [pup, setPup] = useState(s.household.name);
+  const meRow = s.members.find((m) => m.user_id === s.user.id) || {};
+  const [me, setMe] = useState(meRow.display_name || '');
+  const [birthday, setBirthday] = useState(p.birthday || '');
+  const [homeDate, setHomeDate] = useState(p.homeDate || '');
+  const [breed, setBreed] = useState(p.breed || 'Bernedoodle');
+  const [vet, setVet] = useState(p.vet || '');
+  const [food, setFood] = useState(p.food || '');
+  const theme = useThemePrefs();
+  const status = useSyncStatus();
+  const avatarInput = useRef(null);
+  const [busy, setBusy] = useState(false);
+
+  const saveAll = async () => {
+    saveProfile({ birthday: birthday || undefined, homeDate: homeDate || undefined, breed: breed.trim(), vet: vet.trim(), food: food.trim() });
+    try {
+      if (pup.trim() && pup.trim() !== s.household.name) await renamePup(pup.trim());
+      if (me.trim() !== (meRow.display_name || '')) await setMyName(me.trim());
+    } catch (e) {
+      toast(e.message);
+    }
+  };
+
+  return (
+    <Sheet
+      title="Settings"
+      onClose={onClose}
+      actions={(close) => (
+        <button
+          className="btn primary"
+          onClick={async () => {
+            await saveAll();
+            close();
+          }}
+        >
+          Done
+        </button>
+      )}
+    >
+      <section className="set-group">
+        <h3>Pup</h3>
+        <div className="avatar-row">
+          <button className="avatar big" onClick={() => avatarInput.current.click()} aria-label="Change his photo">
+            {p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <Icon name="camera" size={24} />}
+          </button>
+          <input
+            ref={avatarInput}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={async (e) => {
+              const f = e.target.files && e.target.files[0];
+              e.target.value = '';
+              if (!f) return;
+              setBusy(true);
+              try {
+                const { path } = await uploadPhoto(s.household.id, f);
+                saveProfile({ photoPath: path });
+              } catch (err) {
+                toast(err.message);
+              }
+              setBusy(false);
+            }}
+          />
+          <div className="grow">
+            <Field label="Name">
+              <input className="input" value={pup} onChange={(e) => setPup(e.target.value)} />
+            </Field>
+            {busy && <small className="muted">Uploading…</small>}
+          </div>
+        </div>
+        <div className="two">
+          <Field label="Birthday" hint={birthday ? ageLabel(birthday) : undefined}>
+            <input className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+          </Field>
+          <Field label="Came home">
+            <input className="input" type="date" value={homeDate} onChange={(e) => setHomeDate(e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Breed">
+          <input className="input" value={breed} onChange={(e) => setBreed(e.target.value)} />
+        </Field>
+        <Field label="Food">
+          <input className="input" placeholder="Brand and formula" value={food} onChange={(e) => setFood(e.target.value)} />
+        </Field>
+        <Field label="Vet">
+          <input className="input" placeholder="Clinic and phone" value={vet} onChange={(e) => setVet(e.target.value)} />
+        </Field>
+      </section>
+
+      <MealSchedule />
+
+      <section className="set-group">
+        <h3>People</h3>
+        <Field label="Your name" hint="Shown on everything you log">
+          <input className="input" value={me} onChange={(e) => setMe(e.target.value)} placeholder="Ethan" />
+        </Field>
+        <ul className="members">
+          {s.members.map((m) => (
+            <li key={m.user_id}>
+              <span className="who">{(m.display_name || '?').slice(0, 1).toUpperCase()}</span>
+              <b>{m.display_name || 'No name yet'}</b>
+              {m.user_id === s.user.id && <small className="muted">you</small>}
+            </li>
+          ))}
+        </ul>
+        <div className="join-code">
+          <div>
+            <small>Join code</small>
+            <b>{s.household.join_code}</b>
+          </div>
+          <button
+            className="btn ghost small"
+            onClick={async () => {
+              const text = `Join ${s.household.name} on pup+: open ${location.origin}, make an account, tap “Join with a code” and enter ${s.household.join_code}`;
+              if (navigator.share) navigator.share({ text }).catch(() => {});
+              else {
+                await navigator.clipboard.writeText(text);
+                toast('Invite copied');
+              }
+            }}
+          >
+            Share invite
+          </button>
+        </div>
+      </section>
+
+      <section className="set-group">
+        <h3>Look</h3>
+        <p className="muted small">Just for you. Your wife picks her own.</p>
+        <Seg value={theme.mode} options={MODES} onChange={(mode) => setTheme({ mode })} />
+        <div className="swatches">
+          {ACCENTS.map((a) => (
+            <button key={a.id} className={`swatch${theme.accent === a.hex ? ' on' : ''}`} style={{ '--c': a.hex }} onClick={() => setTheme({ accent: a.hex })} aria-label={a.name} title={a.name} />
+          ))}
+        </div>
+      </section>
+
+      <Notifications />
+
+      <section className="set-group">
+        <h3>Account</h3>
+        <p className="muted small">
+          {s.user.email} · {status === 'error' ? 'sync trouble, retrying' : status === 'offline' ? 'offline, will sync later' : 'synced'}
+        </p>
+        <button className="btn ghost danger" onClick={() => signOut()}>
+          Sign out
+        </button>
+      </section>
+    </Sheet>
+  );
+}
+
+function MealSchedule() {
+  const meals = useKind('mealplan');
+  const sorted = [...meals].sort((a, b) => toMin(a.time) - toMin(b.time));
+  return (
+    <section className="set-group">
+      <h3>Meal schedule</h3>
+      <p className="muted small">Both phones get a reminder at each meal time if nobody has logged it.</p>
+      {sorted.map((m) => (
+        <div key={m.id} className="meal-edit">
+          <input className="input" value={m.label} onChange={(e) => put('mealplan', { ...m, label: e.target.value })} aria-label="Meal name" />
+          <input className="input time" type="time" value={m.time} onChange={(e) => e.target.value && put('mealplan', { ...m, time: e.target.value })} aria-label={`${m.label} time`} />
+          <input className="input amt" value={m.amount || ''} placeholder="Amount" onChange={(e) => put('mealplan', { ...m, amount: e.target.value })} aria-label={`${m.label} amount`} />
+          <button className="icon-btn small" aria-label={`Remove ${m.label}`} onClick={() => removeWithUndo(m.id, `${m.label} removed`)}>
+            <Icon name="x" size={16} />
+          </button>
+        </div>
+      ))}
+      <button
+        className="btn ghost small"
+        onClick={() => {
+          const last = sorted[sorted.length - 1];
+          const t = last ? Math.min(23 * 60, toMin(last.time) + 180) : 7 * 60;
+          put('mealplan', { label: 'Meal', time: `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`, amount: '', active: true, order: Date.now() });
+        }}
+      >
+        <Icon name="plus" size={16} /> Add meal
+      </button>
+      {sorted.length > 0 && <p className="muted small">{sorted.map((m) => `${m.label} ${hhmmLabel(m.time)}`).join(' · ')}</p>}
+    </section>
+  );
+}
+
+function Notifications() {
+  const [on, setOn] = useState(null);
+  const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    currentSubscription().then((s) => setOn(!!s)).catch(() => setOn(false));
+  }, []);
+  return (
+    <section className="set-group">
+      <h3>Notifications</h3>
+      <p className="muted small">Meal reminders, and a ping when the other person logs something. Per phone.</p>
+      {!pushSupported() && !isStandalone() ? (
+        <p className="note">On iPhone: tap Share → Add to Home Screen, open pup+ from there, then turn these on.</p>
+      ) : (
+        <button
+          className={`btn ${on ? 'ghost' : 'primary'}`}
+          disabled={busy || on === null}
+          onClick={async () => {
+            setBusy(true);
+            setErr('');
+            try {
+              if (on) {
+                await disablePush();
+                setOn(false);
+              } else {
+                await enablePush();
+                setOn(true);
+                toast('Notifications on');
+              }
+            } catch (e) {
+              setErr(e.message);
+            }
+            setBusy(false);
+          }}
+        >
+          <Icon name="bell" size={16} /> {on ? 'Turn off on this phone' : 'Turn on for this phone'}
+        </button>
+      )}
+      {err && <p className="error">{err}</p>}
+    </section>
+  );
+}

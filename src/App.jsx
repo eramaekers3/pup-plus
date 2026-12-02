@@ -1,0 +1,97 @@
+import { useEffect, useState } from 'react';
+import { Icon, PawMark, Toast } from './components/ui.jsx';
+import SettingsSheet from './components/SettingsSheet.jsx';
+import HomeView from './views/HomeView.jsx';
+import CareView from './views/CareView.jsx';
+import PhotosView, { Thumb } from './views/PhotosView.jsx';
+import BehaviorView from './views/BehaviorView.jsx';
+import StatsView from './views/StatsView.jsx';
+import { AuthScreen, SetupScreen } from './views/Onboarding.jsx';
+import { useSession, useAuthListener } from './session.js';
+import { useRecord, useSyncStatus } from './store.js';
+import { useApplyTheme } from './lib/theme.js';
+import { ageLabel, dayKey, daysBetween } from './lib/dates.js';
+
+const TABS = [
+  { id: 'home', name: 'Today', icon: 'home', View: HomeView },
+  { id: 'care', name: 'Care', icon: 'care', View: CareView },
+  { id: 'photos', name: 'Memories', icon: 'photos', View: PhotosView },
+  { id: 'notes', name: 'Behavior', icon: 'notes', View: BehaviorView },
+  { id: 'stats', name: 'Patterns', icon: 'stats', View: StatsView },
+];
+const fromHash = () => {
+  const h = location.hash.replace('#', '');
+  return TABS.some((t) => t.id === h) ? h : 'home';
+};
+
+export default function App() {
+  useApplyTheme();
+  useAuthListener();
+  const s = useSession();
+
+  useEffect(() => {
+    if (s.ready || s.user) window.__hideSplash && window.__hideSplash();
+  }, [s.ready, s.user]);
+
+  if (!s.ready && !s.user) return null;
+  if (!s.user) return <AuthScreen />;
+  if (!s.household) return s.ready ? <SetupScreen /> : null;
+  return <Main />;
+}
+
+function Main() {
+  const s = useSession();
+  const [tab, setTab] = useState(fromHash);
+  const [settings, setSettings] = useState(false);
+  const p = useRecord(s.household.id) || {};
+  const status = useSyncStatus();
+
+  useEffect(() => {
+    const on = () => setTab(fromHash());
+    window.addEventListener('hashchange', on);
+    return () => window.removeEventListener('hashchange', on);
+  }, []);
+  const go = (id) => {
+    if (id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+    location.hash = id;
+    setTab(id);
+  };
+  const { View } = TABS.find((t) => t.id === tab);
+  const age = p.birthday ? ageLabel(p.birthday) : p.homeDate ? `home ${daysBetween(p.homeDate, dayKey())} days` : '';
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <button className="pup-id" onClick={() => setSettings(true)}>
+          <span className="avatar">{p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <PawMark size={26} />}</span>
+          <span>
+            <b>{s.household.name}</b>
+            {age && <small>{age}</small>}
+          </span>
+        </button>
+        <div className="top-right">
+          {(status === 'error' || status === 'offline') && <span className={`sync-dot s-${status}`} title={status === 'offline' ? 'Offline, will sync' : 'Sync trouble, retrying'} />}
+          <button className="icon-btn" onClick={() => setSettings(true)} aria-label="Settings">
+            <Icon name="settings" />
+          </button>
+        </div>
+      </header>
+
+      <main className="main" key={tab}>
+        <View />
+      </main>
+
+      <nav className="tabbar">
+        {TABS.map((t) => (
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+            <Icon name={t.icon} size={22} />
+            <span>{t.name}</span>
+          </button>
+        ))}
+      </nav>
+
+      <Toast />
+      {settings && <SettingsSheet onClose={() => setSettings(false)} />}
+    </div>
+  );
+}

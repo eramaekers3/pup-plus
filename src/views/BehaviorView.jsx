@@ -1,0 +1,98 @@
+import { useState } from 'react';
+import { Icon, Empty, Who } from '../components/ui.jsx';
+import { BehaviorSheet, LEVELS } from '../components/sheets.jsx';
+import { HBars } from '../components/charts.jsx';
+import { useKind } from '../store.js';
+import { nameOf } from '../session.js';
+import { BEHAVIORS, behaviorName } from '../model.js';
+import { dayKey, dayLabel, clock } from '../lib/dates.js';
+
+export default function BehaviorView() {
+  const notes = useKind('behavior');
+  const [sheet, setSheet] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const since = Date.now() - 14 * 86400000;
+  const recent = notes.filter((n) => new Date(n.at).getTime() >= since);
+  const counts = BEHAVIORS.map((b) => ({ label: b.name, value: recent.filter((n) => n.type === b.id).length })).filter((c) => c.value > 0);
+  const shown = [...notes].filter((n) => filter === 'all' || n.type === filter).sort((a, b) => b.at.localeCompare(a.at));
+  const byDay = [];
+  for (const n of shown) {
+    const k = dayKey(n.at);
+    const g = byDay[byDay.length - 1];
+    if (g && g.day === k) g.items.push(n);
+    else byDay.push({ day: k, items: [n] });
+  }
+  // What's worked before, for the type you're looking at.
+  const worked = filter !== 'all' && filter !== 'good' ? notes.filter((n) => n.type === filter && n.worked).slice(0, 4) : [];
+  const used = new Set(notes.map((n) => n.type));
+
+  return (
+    <div className="view">
+      <header className="view-head">
+        <h1>Behavior</h1>
+        <button className="btn primary small" onClick={() => setSheet({})}>
+          <Icon name="plus" size={16} /> Note
+        </button>
+      </header>
+
+      {counts.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Last 2 weeks</h2>
+          </div>
+          <HBars values={counts} />
+        </section>
+      )}
+
+      {notes.length > 0 && (
+        <div className="chips scroll">
+          <button className={`chip${filter === 'all' ? ' on' : ''}`} onClick={() => setFilter('all')}>All</button>
+          {BEHAVIORS.filter((b) => used.has(b.id)).map((b) => (
+            <button key={b.id} className={`chip${filter === b.id ? ' on' : ''}`} onClick={() => setFilter(b.id)}>
+              {b.name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {worked.length > 0 && (
+        <section className="card worked">
+          <h3>What’s worked for {behaviorName(filter).toLowerCase()}</h3>
+          <ul>
+            {worked.map((w) => (
+              <li key={w.id}>{w.worked}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {byDay.length === 0 ? (
+        <Empty icon="notes" title="No notes yet">Log biting, chewing, barking and what helped, plus the good moments.</Empty>
+      ) : (
+        byDay.map((g) => (
+          <section key={g.day} className="note-day">
+            <h3 className="sub-head">{dayLabel(g.day)}</h3>
+            {g.items.map((n) => (
+              <button key={n.id} className={`note-card${n.type === 'good' ? ' good' : ''}`} onClick={() => setSheet({ existing: n })}>
+                <div className="note-top">
+                  <b>{behaviorName(n.type)}</b>
+                  {n.level && n.type !== 'good' ? <span className={`lvl l${n.level}`}>{LEVELS.find((l) => l.id === n.level)?.name}</span> : null}
+                  <span className="muted small">{clock(n.at)}</span>
+                  <Who name={nameOf(n.by)} />
+                </div>
+                {n.note && <p>{n.note}</p>}
+                {n.worked && (
+                  <p className="worked-line">
+                    <Icon name="check" size={14} /> {n.worked}
+                  </p>
+                )}
+              </button>
+            ))}
+          </section>
+        ))
+      )}
+
+      {sheet && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
