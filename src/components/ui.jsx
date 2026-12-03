@@ -12,7 +12,7 @@ export function useNow(ms = 30000) {
   return now;
 }
 
-export function PawMark({ size = 30, color = 'var(--paw)' }) {
+export function PawMark({ size = 30, color }) {
   return <span className="paw-mark" style={{ width: size, height: size }} aria-hidden="true" dangerouslySetInnerHTML={{ __html: pawSVG(color, { size, id: `pm${size}` }) }} />;
 }
 
