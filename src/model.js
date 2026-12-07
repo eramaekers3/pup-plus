@@ -55,6 +55,28 @@ export function logMeal({ mealId, at = now(), amount } = {}) {
   const label = m ? m.label : 'Meal';
   return logged(rec, `${label} logged`, [`fed ${pupName()}`, `${label}${m && m.amount ? ` · ${m.amount}` : ''}`]);
 }
+/* ---------- Crate ----------
+   crate { at, ease: 'easy'|'coaxed'|'fought', whine: 0–3 } */
+export const CRATE_EASE = [
+  { id: 'easy', name: 'Went right in', short: 'right in' },
+  { id: 'coaxed', name: 'Needed coaxing', short: 'coaxed' },
+  { id: 'fought', name: 'Fought it', short: 'fought it' },
+];
+export const CRATE_WHINE = [
+  { id: 0, name: 'None', long: 'No whining' },
+  { id: 1, name: 'A little', long: 'Whined a little' },
+  { id: 2, name: 'Some', long: 'Whined some' },
+  { id: 3, name: 'A lot', long: 'Whined a lot' },
+];
+export const crateLabel = (c) => `Crate · ${(CRATE_EASE.find((e) => e.id === c.ease) || CRATE_EASE[0]).short}`;
+export const whineLabel = (w) => (CRATE_WHINE.find((x) => x.id === (w || 0)) || CRATE_WHINE[0]).long;
+export function logCrate({ ease, whine, nap }) {
+  const rec = put('crate', { at: now(), ease, whine });
+  logged(rec, crateLabel(rec), [`put ${pupName()} in the crate`, `${(CRATE_EASE.find((e) => e.id === ease) || CRATE_EASE[0]).name} · ${whineLabel(whine).toLowerCase()}`]);
+  if (nap && !asleep()) put('sleep', { start: rec.at, where: 'crate' });
+  return rec;
+}
+
 export const logTreat = (note = '') => logged(put('treat', { at: now(), note }), 'Treat logged', null);
 export const logWater = () => logged(put('water', { at: now() }), 'Water refilled', null);
 
@@ -128,7 +150,7 @@ export function removeWithUndo(id, label = 'Deleted') {
 const atOf = (r) => r.at || r.start || (r.date ? `${r.date}T12:00:00` : r.created);
 export const onDay = (r, date) => dayKey(atOf(r)) === date;
 
-export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first', 'session', 'sleep'];
+export const EVENT_KINDS = ['potty', 'meal', 'treat', 'water', 'walk', 'carelog', 'weight', 'behavior', 'photo', 'first', 'session', 'sleep', 'crate'];
 export function eventsOn(date) {
   const out = [];
   for (const k of EVENT_KINDS) for (const r of list(k)) if (onDay(r, date)) out.push({ kind: k, r, at: atOf(r) });

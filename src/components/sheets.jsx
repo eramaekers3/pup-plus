@@ -4,7 +4,7 @@ import { Sheet, Field, Icon, Seg } from './ui.jsx';
 import Reactions from './Reactions.jsx';
 import { put, get, patch } from '../store.js';
 import { getSession, nameOf } from '../session.js';
-import { BEHAVIORS, behaviorName, logBehavior, logAccident, logWeight, mealPlan, removeWithUndo, CARE_TYPES, careLogs, careStatus, profile } from '../model.js';
+import { BEHAVIORS, behaviorName, logBehavior, logAccident, CRATE_EASE, CRATE_WHINE, logCrate, asleep, logWeight, mealPlan, removeWithUndo, CARE_TYPES, careLogs, careStatus, profile } from '../model.js';
 import { dayKey, toLocalInput, fromLocalInput, clock, dayLabel, shortDate, weekOfLife, daysBetween } from '../lib/dates.js';
 import { uploadPhoto, usePhotoUrl } from '../lib/photos.js';
 import { pingPartner } from '../lib/push.js';
@@ -116,6 +116,59 @@ export function BehaviorSheet({ onClose, existing }) {
       <Field label="When">
         <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
       </Field>
+    </Sheet>
+  );
+}
+
+/* ---------- Into the crate ---------- */
+export function CrateSheet({ onClose }) {
+  const [ease, setEase] = useState('easy');
+  const [whine, setWhine] = useState(0);
+  const [nap, setNap] = useState(false);
+  const sleeping = !!asleep();
+  return (
+    <Sheet
+      title="Into the crate"
+      onClose={onClose}
+      actions={(close) => (
+        <button
+          className="btn primary"
+          onClick={() => {
+            logCrate({ ease, whine, nap });
+            close();
+          }}
+        >
+          Save
+        </button>
+      )}
+    >
+      <Field label="How did he go in?">
+        <div className="choice-grid three">
+          {CRATE_EASE.map((e) => (
+            <button key={e.id} className={`choice${ease === e.id ? ' on' : ''} ease-${e.id}`} onClick={() => setEase(e.id)}>
+              {e.name}
+            </button>
+          ))}
+        </div>
+      </Field>
+      <Field label="Whining" hint="You can change this later from Today if he starts up after you log it.">
+        <div className="choice-grid four">
+          {CRATE_WHINE.map((w) => (
+            <button key={w.id} className={`choice${whine === w.id ? ' on' : ''} whine-${w.id}`} onClick={() => setWhine(w.id)}>
+              {w.name}
+            </button>
+          ))}
+        </div>
+      </Field>
+      {!sleeping && (
+        <label className="toggle-row">
+          <span>
+            <b>Down for a nap</b>
+            <small>Also starts a sleep timer</small>
+          </span>
+          <input type="checkbox" checked={nap} onChange={(e) => setNap(e.target.checked)} />
+        </label>
+      )}
     </Sheet>
   );
 }
@@ -404,16 +457,19 @@ export function EventSheet({ ev, onClose }) {
   const [poop, setPoop] = useState(!!r.poop);
   const [signaled, setSignaled] = useState(!!r.signaled);
   const [inside, setInside] = useState(!!r.inside);
+  const [ease, setEase] = useState(r.ease || 'easy');
+  const [whine, setWhine] = useState(r.whine || 0);
   const [note, setNote] = useState(r.note || '');
   const [amount, setAmount] = useState(r.amount || '');
   const [mealId, setMealId] = useState(r.mealId || '');
-  const title = { potty: r.inside ? 'Accident' : 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care', sleep: 'Sleep' }[kind] || 'Edit';
+  const title = { potty: r.inside ? 'Accident' : 'Potty', meal: 'Meal', treat: 'Treat', water: 'Water', walk: 'Walk', carelog: (get(r.itemId) || {}).name || 'Care', sleep: 'Sleep', crate: 'Crate' }[kind] || 'Edit';
   const save = (close) => {
     const changes = { [timeKey]: fromLocalInput(time), note: note.trim() || undefined };
     if (kind === 'potty') Object.assign(changes, { pee, poop: poop || !pee, signaled: inside ? false : signaled, inside });
     if (kind === 'meal') Object.assign(changes, { amount, mealId: mealId || undefined });
     if (spans) changes.end = end ? fromLocalInput(end) : r.end;
     if (kind === 'sleep') changes.where = where;
+    if (kind === 'crate') Object.assign(changes, { ease, whine });
     put(kind, { ...r, ...changes });
     close();
   };
@@ -467,6 +523,20 @@ export function EventSheet({ ev, onClose }) {
           <Field label="Amount">
             <input className="input" placeholder="1 cup" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </Field>
+        </>
+      )}
+      {kind === 'crate' && (
+        <>
+          <div className="choice-grid three">
+            {CRATE_EASE.map((e) => (
+              <button key={e.id} className={`choice${ease === e.id ? ' on' : ''} ease-${e.id}`} onClick={() => setEase(e.id)}>{e.name}</button>
+            ))}
+          </div>
+          <div className="choice-grid four">
+            {CRATE_WHINE.map((w) => (
+              <button key={w.id} className={`choice${whine === w.id ? ' on' : ''} whine-${w.id}`} onClick={() => setWhine(w.id)}>{w.name}</button>
+            ))}
+          </div>
         </>
       )}
       {kind === 'sleep' && (

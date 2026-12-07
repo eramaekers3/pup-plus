@@ -19,6 +19,7 @@ export default function StatsView() {
   const meals = useKind('meal');
   const walks = useKind('walk');
   const sleeps = useKind('sleep');
+  const crates = useKind('crate');
   const weights = useKind('weight');
   const care = useKind('carelog');
   const notes = useKind('behavior');
@@ -29,7 +30,7 @@ export default function StatsView() {
   const dayLbl = (k, i) => (range <= 14 ? DOW[fromKey(k).getDay()] : i % 5 === 0 ? String(fromKey(k).getDate()) : '');
 
   const P = potty.filter((p) => inRange(p.at));
-  if (!P.length && !walks.length && !meals.length && !sleeps.length) {
+  if (!P.length && !walks.length && !meals.length && !sleeps.length && !crates.length) {
     return (
       <div className="view">
         <header className="view-head"><h1>Patterns</h1></header>
@@ -83,6 +84,17 @@ export default function StatsView() {
   const upTimes = days.map((k) => S.filter((x) => x.end && dayKey(x.end) === k && hourOf(x.end) >= 4 && hourOf(x.end) < 11).map((x) => hourOf(x.end)).sort((a, b) => b - a)[0]).filter((h) => h != null);
   const bedTimes = days.map((k) => S.filter((x) => dayKey(x.start) === k && hourOf(x.start) >= 18).map((x) => hourOf(x.start)).sort((a, b) => b - a)[0]).filter((h) => h != null);
   const sleepDaysCount = Math.max(1, sleepDays.length);
+
+  // Crate: how often, how easily he goes in, how much he whines.
+  const C = crates.filter((c) => inRange(c.at));
+  const crateByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: C.filter((c) => dayKey(c.at) === k).length }));
+  const whineByDay = days.map((k, i) => {
+    const t = C.filter((c) => dayKey(c.at) === k);
+    return { label: dayLbl(k, i), value: t.length ? +(t.reduce((a, c) => a + (c.whine || 0), 0) / t.length).toFixed(1) : 0 };
+  });
+  const pct = (list, f) => (list.length ? Math.round((list.filter(f).length / list.length) * 100) : null);
+  const easyEarly = pct(C.filter((c) => dayKey(c.at) < days[half]), (c) => c.ease === 'easy');
+  const easyLate = pct(C.filter((c) => dayKey(c.at) >= days[half]), (c) => c.ease === 'easy');
 
   // Meals on schedule.
   const plan = mealPlan();
@@ -169,6 +181,24 @@ export default function StatsView() {
         <Bars values={walkByDay} />
         <p className="muted small">{W.length} walks · {W.length ? dur(walkTotal / W.length) : '0 min'} average</p>
       </section>
+
+      {C.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Crate</h2>
+            <span className="pill">{(C.length / range).toFixed(1)} a day</span>
+          </div>
+          <Bars values={crateByDay} />
+          <div className="facts">
+            <div><b>{pct(C, (c) => c.ease === 'easy')}%</b><small>went right in</small></div>
+            <div><b>{pct(C, (c) => !c.whine)}%</b><small>no whining</small></div>
+            <div><b>{pct(C, (c) => c.ease === 'fought')}%</b><small>fought it</small></div>
+          </div>
+          <h3 className="sub-head" style={{ marginTop: 14 }}>Average whining (0 none, 3 a lot)</h3>
+          <Bars values={whineByDay} height={80} tone="whine" />
+          {easyEarly != null && easyLate != null && <p className="muted small">Going in easily: {easyEarly}% → {easyLate}% over this range.</p>}
+        </section>
+      )}
 
       {S.length > 0 && (
         <section className="card">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useKind } from '../store.js';
 import { nameOf } from '../session.js';
-import { GOOD, BAD, reactionsFor, toggleReaction } from '../reactions.js';
+import { GOOD, BAD, isNegative, reactionsFor, toggleReaction, myQuick, firstEmoji } from '../reactions.js';
 
 /** The reactions already on an item; tap one to add or take back yours. */
 export function ReactionPills({ target, label }) {
@@ -11,7 +11,7 @@ export function ReactionPills({ target, label }) {
   return (
     <div className="reactions">
       {rs.map((r) => (
-        <button key={r.emoji} className={`react-pill${r.mine ? ' mine' : ''}${BAD.includes(r.emoji) ? ' neg' : ''}`} onClick={() => toggleReaction(target, r.emoji, label)} aria-label={`${r.emoji} from ${r.who.map(nameOf).join(' and ')}`}>
+        <button key={r.emoji} className={`react-pill${r.mine ? ' mine' : ''}${isNegative(r.emoji) ? ' neg' : ''}`} onClick={() => toggleReaction(target, r.emoji, label)} aria-label={`${r.emoji} from ${r.who.map(nameOf).join(' and ')}`}>
           <span className="emo">{r.emoji}</span>
           {r.count > 1 && <b>{r.count}</b>}
           <small>{r.who.map((w) => nameOf(w).slice(0, 1).toUpperCase()).join('')}</small>
@@ -21,26 +21,57 @@ export function ReactionPills({ target, label }) {
   );
 }
 
-/** A row of emoji to pick from. */
+/** Your 5 most-used, plus "more" for any emoji at all. */
 export function ReactPicker({ target, label, onDone }) {
   useKind('reaction');
+  const [more, setMore] = useState(false);
+  const [typed, setTyped] = useState('');
   const mine = new Set(reactionsFor(target.id).filter((r) => r.mine).map((r) => r.emoji));
+  const quick = myQuick();
+  const pick = (e) => {
+    toggleReaction(target, e, label);
+    onDone && onDone();
+  };
+  const btn = (e) => (
+    <button
+      key={e}
+      className={`${mine.has(e) ? 'mine' : ''}${isNegative(e) ? ' neg' : ''}`}
+      onClick={(ev) => {
+        ev.stopPropagation();
+        pick(e);
+      }}
+      aria-label={`React ${e}`}
+    >
+      {e}
+    </button>
+  );
+  const custom = firstEmoji(typed);
   return (
-    <div className="react-picker" role="menu">
-      {[...GOOD, ...BAD].map((e) => (
-        <button
-          key={e}
-          className={`${mine.has(e) ? 'mine' : ''}${BAD.includes(e) ? ' neg' : ''}`}
-          onClick={(ev) => {
-            ev.stopPropagation();
-            toggleReaction(target, e, label);
-            onDone && onDone();
-          }}
-          aria-label={`React ${e}`}
-        >
-          {e}
+    <div className={`react-picker${more ? ' open' : ''}`} role="menu">
+      <div className="rp-quick">
+        {quick.map(btn)}
+        <button className="rp-more" onClick={() => setMore(!more)} aria-label={more ? 'Fewer emoji' : 'More emoji'}>
+          {more ? '–' : '+'}
         </button>
-      ))}
+      </div>
+      {more && (
+        <div className="rp-more-panel">
+          <div className="rp-grid">{GOOD.filter((e) => !quick.includes(e)).map(btn)}</div>
+          <div className="rp-grid neg-row">{BAD.filter((e) => !quick.includes(e)).map(btn)}</div>
+          <form
+            className="rp-any"
+            onSubmit={(ev) => {
+              ev.preventDefault();
+              if (custom) pick(custom);
+            }}
+          >
+            <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Any emoji 🙂" aria-label="Type any emoji" enterKeyHint="send" />
+            <button className="btn small" disabled={!custom}>
+              {custom || 'Add'}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

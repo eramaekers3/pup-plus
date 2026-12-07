@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Icon, useNow, Who, Empty } from '../components/ui.jsx';
-import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet } from '../components/sheets.jsx';
+import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet, CrateSheet } from '../components/sheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
 import { ReactionPills, ReactPicker } from '../components/Reactions.jsx';
 import { heart } from '../reactions.js';
 import { nameOf } from '../session.js';
 import {
-  logPotty, logMeal, logTreat, logWater, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
+  logPotty, logMeal, logWater, crateLabel, whineLabel, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
   typicalGap, behaviorName,
 } from '../model.js';
 import { dayKey, addDays, dayLabel, clock, ago, hhmmLabel, dur, toMin } from '../lib/dates.js';
@@ -96,9 +96,9 @@ export default function HomeView() {
           <Icon name={nap ? 'sunrise' : 'moon'} size={26} />
           <span>{nap ? 'Woke up' : 'Sleep'}</span>
         </button>
-        <button className="q sm" onClick={() => logTreat()}>
-          <Icon name="bone" size={24} />
-          <span>Treat</span>
+        <button className="q sm q-crate" onClick={() => setSheet({ type: 'crate' })}>
+          <Icon name="crate" size={24} />
+          <span>Crate</span>
         </button>
         <button className="q sm" onClick={() => logWater()}>
           <Icon name="water" size={24} />
@@ -184,6 +184,7 @@ export default function HomeView() {
       {sheet && sheet.type === 'weight' && <WeightSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'behavior' && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'photo' && <PhotoSheet file={sheet.file} onClose={() => setSheet(null)} />}
+      {sheet && sheet.type === 'crate' && <CrateSheet onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'bad' && <BadSheet onClose={() => setSheet(null)} onDetails={(rec) => setSheet({ type: 'behavior', existing: rec })} />}
       {sheet && sheet.type === 'addwalk' && <AddWalkSheet onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'addsleep' && <AddWalkSheet kind="sleep" onClose={() => setSheet(null)} />}
@@ -219,6 +220,7 @@ function DaySummary({ events }) {
       <span><Icon name="bowl" size={14} /> {n('meal')}</span>
       {walkMin > 0 && <span><Icon name="walk" size={14} /> {Math.round(walkMin)} min</span>}
       {sleepMin > 0 && <span><Icon name="moon" size={14} /> {dur(sleepMin)}</span>}
+      {n('crate') > 0 && <span><Icon name="crate" size={14} /> {n('crate')}</span>}
       {n('treat') > 0 && <span><Icon name="bone" size={14} /> {n('treat')}</span>}
     </div>
   );
@@ -226,7 +228,7 @@ function DaySummary({ events }) {
 
 function EventRow({ ev, onOpen }) {
   const [picking, setPicking] = useState(false);
-  const [burst, setBurst] = useState(0);
+  const [burst, setBurst] = useState(null);
   const tapRef = useRef(null);
   const { kind, r, at } = ev;
   let icon = 'paw';
@@ -251,6 +253,10 @@ function EventRow({ ev, onOpen }) {
   } else if (kind === 'water') {
     icon = 'water';
     text = 'Water refilled';
+  } else if (kind === 'crate') {
+    icon = 'crate';
+    text = crateLabel(r);
+    sub = whineLabel(r.whine);
   } else if (kind === 'sleep') {
     icon = 'moon';
     text = r.end ? `Slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}` : 'Sleeping';
@@ -282,13 +288,12 @@ function EventRow({ ev, onOpen }) {
     text = r.title;
   }
   if (r.note) sub = sub ? `${sub} · ${r.note}` : r.note;
-  // One tap opens it; a quick double tap hearts it.
+  // One tap opens it; a quick double tap adds your top reaction.
   const onTap = () => {
     if (tapRef.current) {
       clearTimeout(tapRef.current);
       tapRef.current = null;
-      heart(r, text);
-      setBurst(Date.now());
+      setBurst({ t: Date.now(), e: heart(r, text) });
       return;
     }
     tapRef.current = setTimeout(() => {
@@ -300,7 +305,7 @@ function EventRow({ ev, onOpen }) {
     <li className="event-item">
       <div className="event-line">
       <button className={`event ev-${kind}${r.signaled ? ' signaled' : ''}${r.inside || (kind === 'behavior' && r.type !== 'good') ? ' bad' : ''}`} onClick={onTap}>
-        {burst > 0 && <span key={burst} className="heart-burst" aria-hidden="true">❤️</span>}
+        {burst && <span key={burst.t} className="heart-burst" aria-hidden="true">{burst.e}</span>}
         <span className="ev-icon"><Icon name={icon} size={18} /></span>
         <span className="ev-text">
           <b>{text}</b>

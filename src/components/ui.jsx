@@ -52,6 +52,7 @@ const P = {
   target: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" /></>,
   moon: <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10Z" />,
   sunrise: <><path d="M4 18.5h16M7 18.5a5 5 0 0 1 10 0M12 4v5M9 6.5 12 4l3 2.5M3.5 14l1.5.8M20.5 14l-1.5.8" /></>,
+  crate: <><rect x="3.5" y="6" width="17" height="13" rx="2" /><path d="M8 6v13M12 6v13M16 6v13M3.5 19.5h17" /></>,
   flag: <path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11" />,
   people: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.5a5.5 5.5 0 0 1 3 5" /></>,
   play: <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />,
