@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Icon, Empty } from '../components/ui.jsx';
 import { SessionSheet, CommandSheet, MasteryBar, commandWord } from '../components/trainingSheets.jsx';
 import BehaviorSection from './BehaviorSection.jsx';
+import SocialSection from './SocialSection.jsx';
 import { useKind, useVersion, hasPulled, useSyncStatus } from '../store.js';
 import { nameOf } from '../session.js';
 import { SETTINGS, commands, mastery, sessions, seedTraining } from '../training.js';
@@ -108,6 +109,8 @@ export default function TrainingView() {
           {recent[0] && <p className="muted small">Last session {dayLabel(dayKey(recent[0].at)).toLowerCase()} at {clock(recent[0].at)}</p>}
         </section>
       )}
+
+      <SocialSection />
 
       <BehaviorSection />
 

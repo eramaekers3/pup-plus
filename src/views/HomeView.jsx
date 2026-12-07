@@ -4,6 +4,7 @@ import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSh
 import { useKind, useVersion, get } from '../store.js';
 import { ReactionPills, ReactPicker } from '../components/Reactions.jsx';
 import { heart } from '../reactions.js';
+import { accidentStreak, crateStreak } from '../streaks.js';
 import { nameOf } from '../session.js';
 import {
   logPotty, logMeal, logWater, crateLabel, whineLabel, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
@@ -70,6 +71,8 @@ export default function HomeView() {
         <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
         <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
       </div>
+
+      <Streaks />
 
       <section className="quick">
         <button className="q q-pee" onClick={() => logPotty({ pee: true })}>
@@ -324,5 +327,26 @@ function EventRow({ ev, onOpen }) {
       {picking && <ReactPicker target={r} label={text} onDone={() => setPicking(false)} />}
       <ReactionPills target={r} label={text} />
     </li>
+  );
+}
+
+function Streaks() {
+  useKind('crate');
+  const acc = accidentStreak();
+  const crate = crateStreak();
+  const pills = [];
+  if (acc.current >= 1) pills.push({ k: 'acc', e: acc.current >= 7 ? '🔥' : '🌱', t: `${acc.current} day${acc.current === 1 ? '' : 's'} accident-free`, best: acc.best > acc.current ? acc.best : 0 });
+  if (crate.current >= 2) pills.push({ k: 'crate', e: '📦', t: `${crate.current} easy crates in a row`, best: crate.best > crate.current ? crate.best : 0 });
+  if (!pills.length) return null;
+  return (
+    <div className="streaks">
+      {pills.map((p) => (
+        <span key={p.k} className={`streak s-${p.k}`}>
+          <span className="flame">{p.e}</span>
+          <b>{p.t}</b>
+          {p.best ? <small>best {p.best}</small> : null}
+        </span>
+      ))}
+    </div>
   );
 }

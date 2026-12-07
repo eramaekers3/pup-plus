@@ -1,0 +1,98 @@
+// Plain-language notes on Remi's shots and meds, matched by name. General guidance only; his vet's
+// instructions come first. Sources: AAHA Canine Vaccination Guidelines (2022, updated 2024) and the
+// Simparica Trio FDA label.
+
+const INFO = [
+  {
+    match: /dhpp|da2pp|dapp/i,
+    title: 'DHPP',
+    what: 'Combo shot for distemper, adenovirus (hepatitis), parainfluenza and parvo. Core vaccine for every dog.',
+    when: 'Every 2–4 weeks from 6–8 weeks old; the last puppy dose no earlier than 16 weeks. Booster within a year, then about every 3 years.',
+    how: 'Injection under the skin.',
+    after: 'A sore spot, sleepiness or a mild fever for a day or two is normal.',
+    watch: 'Face swelling, hives, vomiting or trouble breathing within hours: call the vet right away.',
+  },
+  {
+    match: /distemper|adenovirus|da2/i,
+    title: 'Distemper + adenovirus 2',
+    what: 'Protects against distemper (affects lungs, gut and brain) and adenovirus (hepatitis and kennel cough). Part of the core puppy series.',
+    when: 'Given in the puppy series; covered going forward by his DHPP shots.',
+    how: 'Injection under the skin.',
+    after: 'Mild soreness or sleepiness for a day.',
+    watch: 'Swelling of the face, hives or vomiting: call the vet.',
+  },
+  {
+    match: /parvo|neopar/i,
+    title: 'Parvo',
+    what: 'Parvovirus causes severe vomiting and bloody diarrhea and is often deadly in puppies. Breeders often give parvo-only shots early.',
+    when: 'Early puppy doses; continued as part of DHPP until at least 16 weeks.',
+    how: 'Injection under the skin.',
+    after: 'Mild soreness or sleepiness.',
+    watch: 'Until his series is done, skip dog parks and places lots of unknown dogs go.',
+  },
+  {
+    match: /lepto/i,
+    title: 'Leptospirosis',
+    what: 'Bacteria spread through urine of wildlife (rats, raccoons) and standing water; can damage kidneys and liver and can spread to people. Now a recommended core vaccine.',
+    when: 'Two doses 2–4 weeks apart (from about 8–12 weeks), then once a year.',
+    how: 'Injection under the skin.',
+    after: 'Soreness and tiredness for a day; slightly more likely than with other shots.',
+    watch: 'Face swelling, hives or vomiting: call the vet.',
+  },
+  {
+    match: /bordetella|kennel cough/i,
+    title: 'Bordetella (kennel cough)',
+    what: 'Protects against the main cause of kennel cough, which spreads where dogs gather: daycare, groomers, boarding, parks.',
+    when: 'Puppy doses per your vet, then usually once a year. Many groomers and daycares require it.',
+    how: 'Oral: liquid squirted into the cheek. No needle.',
+    after: 'A little sneezing, coughing or runny nose for a few days can happen.',
+    watch: 'A cough that lasts, fever or not eating: call the vet.',
+  },
+  {
+    match: /rabies/i,
+    title: 'Rabies',
+    what: 'Required by law. Rabies is fatal and spreads to people.',
+    when: 'First shot around 12–16 weeks, a booster a year later, then every 1 or 3 years depending on the vaccine and local rules.',
+    how: 'Injection under the skin or into the muscle.',
+    after: 'Soreness or sleepiness for a day.',
+    watch: 'Face swelling, hives or vomiting: call the vet. Keep the rabies certificate for his city license.',
+  },
+  {
+    match: /simparica/i,
+    title: 'Simparica Trio',
+    what: 'Monthly chew that kills fleas and ticks, prevents heartworm, and treats roundworms and hookworms.',
+    when: 'Once a month, every month. The dose goes by weight: 11.1–22 lb, then 22.1–44 lb, then 44.1–88 lb. He’ll move up a size soon.',
+    how: 'Chewable tablet by mouth, with or without food.',
+    after: 'Vomiting or diarrhea are the most common side effects.',
+    watch: 'Its drug family has been linked to rare tremors, wobbliness or seizures: call the vet if you see any.',
+  },
+  {
+    match: /pyrantel|dewormer|strongid|nemex/i,
+    title: 'Pyrantel (dewormer)',
+    what: 'Treats roundworms and hookworms, which most puppies are born with or pick up early.',
+    when: 'Every 2 weeks until about 4 months old, then monthly prevention (Simparica Trio covers this).',
+    how: 'Liquid or tablet by mouth.',
+    after: 'Usually nothing; sometimes mild vomiting or loose stool. You may see worms in his poop.',
+    watch: 'Ongoing diarrhea or vomiting: call the vet.',
+  },
+  {
+    match: /fecal|ova|parasite/i,
+    title: 'Fecal test',
+    what: 'Checks a stool sample for intestinal parasites like giardia, coccidia and worm eggs.',
+    when: 'At puppy visits and about once a year after.',
+    how: 'Bring a fresh sample (same day) in a bag or the vet’s cup.',
+    after: 'Results usually come back in a day or two.',
+    watch: '',
+  },
+  {
+    match: /exam|checkup|check-up|wellness/i,
+    title: 'Exam',
+    what: 'Full checkup: weight, heart, lungs, eyes, ears, teeth, skin and joints.',
+    when: 'At each puppy visit, then once a year.',
+    how: '',
+    after: '',
+    watch: 'Write down questions ahead of time in the notes.',
+  },
+];
+
+export const vetInfo = (name) => INFO.find((i) => i.match.test(name || '')) || null;

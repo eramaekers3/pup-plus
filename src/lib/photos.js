@@ -89,3 +89,11 @@ export function usePhotoUrl(path) {
   }, [path]);
   return url;
 }
+
+export const signedUrl = (path) => request(path);
+/** The photo file itself (for drawing into the timelapse video). */
+export async function downloadPhoto(path) {
+  const { data, error } = await supabase.storage.from(BUCKET).download(path);
+  if (error) throw error;
+  return data;
+}

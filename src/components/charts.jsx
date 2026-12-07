@@ -1,5 +1,6 @@
 // Small hand-drawn SVG charts.
 import { shortDate, fromKey } from '../lib/dates.js';
+import { shareAt } from '../growth.js';
 
 export function WeightChart({ weights }) {
   const pts = [...weights].sort((a, b) => a.date.localeCompare(b.date));
@@ -69,5 +70,43 @@ export function HBars({ values, unit = '' }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Weigh-ins against the expected growth curve, from 8 weeks to 18 months. */
+export function GrowthChart({ weights, birthday, est }) {
+  if (!est || !birthday) return null;
+  const W = 320;
+  const H = 130;
+  const P = 10;
+  const maxW = 78;
+  const top = est.high * 1.04;
+  const x = (weeks) => P + (Math.min(maxW, Math.max(0, weeks - 8)) / (maxW - 8)) * (W - P * 2);
+  const y = (lbs) => H - P - (lbs / top) * (H - P * 2);
+  const curve = (adult) => {
+    let d = '';
+    for (let w = 8; w <= maxW; w += 2) d += `${w === 8 ? 'M' : 'L'}${x(w).toFixed(1)},${y(adult * shareAt(w)).toFixed(1)}`;
+    return d;
+  };
+  let band = '';
+  for (let w = 8; w <= maxW; w += 2) band += `${w === 8 ? 'M' : 'L'}${x(w).toFixed(1)},${y(est.high * shareAt(w)).toFixed(1)}`;
+  for (let w = maxW; w >= 8; w -= 2) band += `L${x(w).toFixed(1)},${y(est.low * shareAt(w)).toFixed(1)}`;
+  const pts = weights.map((w) => ({ ...w, weeks: (fromKey(w.date) - fromKey(birthday)) / 604800000 })).filter((w) => w.weeks >= 0);
+  const nowWeeks = (Date.now() - fromKey(birthday)) / 604800000;
+  return (
+    <svg className="chart" viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label="Growth toward adult weight">
+      <path d={`${band}Z`} fill="var(--paw)" opacity="0.12" />
+      <path d={curve(est.adult)} fill="none" stroke="var(--paw)" strokeWidth="2" strokeDasharray="5 5" opacity="0.8" />
+      <line x1={P} x2={W - P} y1={y(est.adult)} y2={y(est.adult)} stroke="var(--muted)" strokeDasharray="2 4" opacity="0.6" />
+      <text x={W - P} y={y(est.adult) - 5} className="axis" textAnchor="end">~{Math.round(est.adult)} lb grown</text>
+      {nowWeeks >= 8 && nowWeeks <= maxW && <line x1={x(nowWeeks)} x2={x(nowWeeks)} y1={P} y2={H - P} stroke="var(--ink)" strokeOpacity="0.25" />}
+      {pts.map((p) => (
+        <circle key={p.id} cx={x(p.weeks)} cy={y(p.lbs)} r="3.4" fill="var(--paw)" stroke="var(--surface)" strokeWidth="1.5" />
+      ))}
+      <text x={P} y={H + 14} className="axis">8 wks</text>
+      <text x={x(26)} y={H + 14} className="axis" textAnchor="middle">6 mo</text>
+      <text x={x(52)} y={H + 14} className="axis" textAnchor="middle">1 yr</text>
+      <text x={W - P} y={H + 14} className="axis" textAnchor="end">18 mo</text>
+    </svg>
   );
 }

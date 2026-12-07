@@ -4,6 +4,9 @@ import { PhotoSheet, PhotoViewer, FirstSheet, FIRST_IDEAS } from '../components/
 import { useKind } from '../store.js';
 import { nameOf } from '../session.js';
 import { profile } from '../model.js';
+import { badges } from '../streaks.js';
+import Timelapse from '../components/Timelapse.jsx';
+import { useVersion } from '../store.js';
 import { usePhotoUrl } from '../lib/photos.js';
 import { dayKey, longDate, shortDate, weekOfLife, daysBetween, addDays, ageLabel } from '../lib/dates.js';
 
@@ -11,6 +14,7 @@ const TABS = [
   { id: 'feed', name: 'Feed' },
   { id: 'weekly', name: 'Weekly' },
   { id: 'firsts', name: 'Firsts' },
+  { id: 'badges', name: 'Badges' },
 ];
 
 export default function PhotosView() {
@@ -34,9 +38,11 @@ export default function PhotosView() {
     <div className="view">
       <header className="view-head">
         <h1>Memories</h1>
-        <button className="btn primary small" onClick={() => (tab === 'firsts' ? setSheet({ type: 'first' }) : pick(tab))}>
-          <Icon name={tab === 'firsts' ? 'plus' : 'camera'} size={16} /> {tab === 'firsts' ? 'First' : 'Photo'}
-        </button>
+        {tab !== 'badges' && (
+          <button className="btn primary small" onClick={() => (tab === 'firsts' ? setSheet({ type: 'first' }) : pick(tab))}>
+            <Icon name={tab === 'firsts' ? 'plus' : 'camera'} size={16} /> {tab === 'firsts' ? 'First' : 'Photo'}
+          </button>
+        )}
       </header>
       <Seg value={tab} options={TABS} onChange={go} />
       <input
@@ -64,6 +70,8 @@ export default function PhotosView() {
         ))}
 
       {tab === 'weekly' && <Weekly photos={photos} onAdd={() => pick('weekly')} onOpen={(p) => setSheet({ type: 'view', photo: p })} />}
+
+      {tab === 'badges' && <Badges />}
 
       {tab === 'firsts' && <Firsts firsts={firsts} onOpen={(f) => setSheet({ type: 'first', existing: f })} onIdea={(t) => setSheet({ type: 'first', title: t })} />}
 
@@ -97,6 +105,7 @@ function FeedPhoto({ p, onOpen }) {
 }
 
 function Weekly({ photos, onAdd, onOpen }) {
+  const [playing, setPlaying] = useState(false);
   const p = profile();
   const base = p.birthday || p.homeDate;
   const label = p.birthday ? 'of life' : 'home';
@@ -115,6 +124,16 @@ function Weekly({ photos, onAdd, onOpen }) {
           </span>
         </button>
       )}
+      {weekly.length >= 2 && (
+        <button className="cta play" onClick={() => setPlaying(true)}>
+          <Icon name="play" size={22} />
+          <span>
+            <b>Play his growth timelapse</b>
+            <small>{weekly.length} weeks · save it as a video to share</small>
+          </span>
+        </button>
+      )}
+      {playing && <Timelapse photos={weekly} onClose={() => setPlaying(false)} />}
       {weekly.length ? (
         <div className="weekly-grid">
           {weekly.map((w) => (
@@ -181,3 +200,31 @@ function Firsts({ firsts, onOpen, onIdea }) {
 
 // weekOfLife kept for other screens.
 export { weekOfLife };
+
+function Badges() {
+  useVersion();
+  const all = badges();
+  const earned = all.filter((b) => b.earned).sort((a, b) => b.earned.localeCompare(a.earned));
+  const locked = all.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need);
+  return (
+    <>
+      <p className="muted small">{earned.length} of {all.length} earned</p>
+      <div className="badge-grid">
+        {[...earned, ...locked].map((b) => (
+          <div key={b.key} className={`badge ${b.earned ? 'earned' : 'locked'}`}>
+            <span className="b-emo">{b.emoji}</span>
+            <b>{b.name}</b>
+            {b.earned ? (
+              <small>{shortDate(dayKey(b.earned))}</small>
+            ) : (
+              <>
+                <span className="b-bar"><span style={{ width: `${(b.have / b.need) * 100}%` }} /></span>
+                <small>{b.need > 1 ? `${b.have}/${b.need} · ` : ''}{b.how}</small>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}

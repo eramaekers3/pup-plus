@@ -8,7 +8,8 @@ import TrainingView from './views/TrainingView.jsx';
 import StatsView from './views/StatsView.jsx';
 import { AuthScreen, SetupScreen } from './views/Onboarding.jsx';
 import { useSession, useAuthListener } from './session.js';
-import { useRecord, useSyncStatus } from './store.js';
+import { useRecord, useSyncStatus, useVersion } from './store.js';
+import { checkBadges } from './streaks.js';
 import { useApplyTheme } from './lib/theme.js';
 import { ageLabel, dayKey, daysBetween } from './lib/dates.js';
 
@@ -45,6 +46,13 @@ function Main() {
   const [settings, setSettings] = useState(false);
   const p = useRecord(s.household.id) || {};
   const status = useSyncStatus();
+  const version = useVersion();
+
+  // New badges, a moment after anything changes.
+  useEffect(() => {
+    const t = setTimeout(checkBadges, 1200);
+    return () => clearTimeout(t);
+  }, [version]);
 
   useEffect(() => {
     const on = () => setTab(fromHash());

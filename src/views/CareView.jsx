@@ -3,9 +3,11 @@ import { Icon, Empty } from '../components/ui.jsx';
 import { CareItemSheet, WeightSheet } from '../components/sheets.jsx';
 import { useKind, useVersion } from '../store.js';
 import { nameOf } from '../session.js';
-import { careItems, careStatus, logCare, streak } from '../model.js';
+import { careItems, careStatus, logCare, streak, profile } from '../model.js';
 import { dayKey, shortDate, longDate } from '../lib/dates.js';
-import { WeightChart } from '../components/charts.jsx';
+import { WeightChart, GrowthChart } from '../components/charts.jsx';
+import { adultEstimate } from '../growth.js';
+import VetRecords from '../components/VetRecords.jsx';
 
 const ICON = { flea: 'pill', heartworm: 'pill', nails: 'scissors', bath: 'bath', brush: 'brush', groomer: 'sparkle', custom: 'care' };
 
@@ -21,6 +23,7 @@ export default function CareView() {
   useVersion();
   useKind('carelog');
   const weights = useKind('weight');
+  useKind('profile');
   const [sheet, setSheet] = useState(null);
   const items = careItems();
   const today = dayKey();
@@ -94,6 +97,7 @@ export default function CareView() {
               )}
             </div>
             <WeightChart weights={ws} />
+            <AdultEstimate weights={ws} />
             <ul className="weights">
               {ws.slice(0, 12).map((w) => (
                 <li key={w.id}>
@@ -111,8 +115,32 @@ export default function CareView() {
         )}
       </section>
 
+      <VetRecords />
+
       {sheet && sheet.type === 'item' && <CareItemSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'weight' && <WeightSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
+    </div>
+  );
+}
+
+function AdultEstimate({ weights }) {
+  const bday = profile().birthday;
+  if (!bday) return <p className="muted small">Add his birthday in Settings to see how big he’ll get.</p>;
+  const est = adultEstimate(weights, bday);
+  if (!est) return null;
+  return (
+    <div className="adult-est">
+      <div className="adult-head">
+        <span>
+          <small>Estimated grown weight</small>
+          <b>
+            {Math.round(est.low)}–{Math.round(est.high)} <span>lb</span>
+          </b>
+        </span>
+        <span className="muted small">most likely ~{Math.round(est.adult)} lb</span>
+      </div>
+      <GrowthChart weights={weights} birthday={bday} est={est} />
+      <p className="muted small">A rough guide from {est.from} weigh-in{est.from === 1 ? '' : 's'} and a typical large-doodle growth curve. It narrows as he gets older; your vet can tell you more.</p>
     </div>
   );
 }
