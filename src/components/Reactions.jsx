@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useKind } from '../store.js';
 import { nameOf } from '../session.js';
-import { EMOJI, reactionsFor, toggleReaction } from '../reactions.js';
+import { GOOD, BAD, reactionsFor, toggleReaction } from '../reactions.js';
 
 /** The reactions already on an item; tap one to add or take back yours. */
 export function ReactionPills({ target, label }) {
@@ -11,7 +11,7 @@ export function ReactionPills({ target, label }) {
   return (
     <div className="reactions">
       {rs.map((r) => (
-        <button key={r.emoji} className={`react-pill${r.mine ? ' mine' : ''}`} onClick={() => toggleReaction(target, r.emoji, label)} aria-label={`${r.emoji} from ${r.who.map(nameOf).join(' and ')}`}>
+        <button key={r.emoji} className={`react-pill${r.mine ? ' mine' : ''}${BAD.includes(r.emoji) ? ' neg' : ''}`} onClick={() => toggleReaction(target, r.emoji, label)} aria-label={`${r.emoji} from ${r.who.map(nameOf).join(' and ')}`}>
           <span className="emo">{r.emoji}</span>
           {r.count > 1 && <b>{r.count}</b>}
           <small>{r.who.map((w) => nameOf(w).slice(0, 1).toUpperCase()).join('')}</small>
@@ -27,10 +27,10 @@ export function ReactPicker({ target, label, onDone }) {
   const mine = new Set(reactionsFor(target.id).filter((r) => r.mine).map((r) => r.emoji));
   return (
     <div className="react-picker" role="menu">
-      {EMOJI.map((e) => (
+      {[...GOOD, ...BAD].map((e) => (
         <button
           key={e}
-          className={mine.has(e) ? 'mine' : ''}
+          className={`${mine.has(e) ? 'mine' : ''}${BAD.includes(e) ? ' neg' : ''}`}
           onClick={(ev) => {
             ev.stopPropagation();
             toggleReaction(target, e, label);

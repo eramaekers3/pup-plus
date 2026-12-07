@@ -7,7 +7,9 @@ import { put, list, get, remove, stableId, myId } from './store.js';
 import { myName, pupName } from './session.js';
 import { pingPartner } from './lib/push.js';
 
-export const EMOJI = ['❤️', '😍', '🥹', '😂', '🐶', '🔥'];
+export const GOOD = ['❤️', '😍', '🥹', '😂', '🐶', '🔥'];
+export const BAD = ['😬', '😤', '😩', '🙄', '💩', '👎'];
+export const EMOJI = [...GOOD, ...BAD];
 
 const idFor = (targetId, emoji, who = myId()) => stableId(`react:${targetId}:${who}:${emoji}`);
 
