@@ -1,6 +1,7 @@
 // The add/edit sheets used across screens.
 import { useState } from 'react';
 import { Sheet, Field, Icon, Seg } from './ui.jsx';
+import Reactions from './Reactions.jsx';
 import { put, get, patch } from '../store.js';
 import { getSession, nameOf } from '../session.js';
 import { BEHAVIORS, behaviorName, logBehavior, logAccident, logWeight, mealPlan, removeWithUndo, CARE_TYPES, careLogs, careStatus, profile } from '../model.js';
@@ -431,6 +432,7 @@ export function EventSheet({ ev, onClose }) {
         </>
       )}
     >
+      <Reactions target={r} label={title} />
       {kind === 'potty' && (
         <>
           <div className="chips">

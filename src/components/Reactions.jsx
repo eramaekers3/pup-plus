@@ -1,0 +1,67 @@
+import { useState } from 'react';
+import { useKind } from '../store.js';
+import { nameOf } from '../session.js';
+import { EMOJI, reactionsFor, toggleReaction } from '../reactions.js';
+
+/** The reactions already on an item; tap one to add or take back yours. */
+export function ReactionPills({ target, label }) {
+  useKind('reaction');
+  const rs = reactionsFor(target.id);
+  if (!rs.length) return null;
+  return (
+    <div className="reactions">
+      {rs.map((r) => (
+        <button key={r.emoji} className={`react-pill${r.mine ? ' mine' : ''}`} onClick={() => toggleReaction(target, r.emoji, label)} aria-label={`${r.emoji} from ${r.who.map(nameOf).join(' and ')}`}>
+          <span className="emo">{r.emoji}</span>
+          {r.count > 1 && <b>{r.count}</b>}
+          <small>{r.who.map((w) => nameOf(w).slice(0, 1).toUpperCase()).join('')}</small>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** A row of emoji to pick from. */
+export function ReactPicker({ target, label, onDone }) {
+  useKind('reaction');
+  const mine = new Set(reactionsFor(target.id).filter((r) => r.mine).map((r) => r.emoji));
+  return (
+    <div className="react-picker" role="menu">
+      {EMOJI.map((e) => (
+        <button
+          key={e}
+          className={mine.has(e) ? 'mine' : ''}
+          onClick={(ev) => {
+            ev.stopPropagation();
+            toggleReaction(target, e, label);
+            onDone && onDone();
+          }}
+          aria-label={`React ${e}`}
+        >
+          {e}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Pills plus an add button (used in the edit sheet). */
+export default function Reactions({ target, label }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="reactions-full">
+      <ReactionPills target={target} label={label} />
+      {open ? (
+        <ReactPicker target={target} label={label} onDone={() => setOpen(false)} />
+      ) : (
+        <button className="react-add" onClick={() => setOpen(true)} aria-label="Add a reaction">
+          <svg className="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="12.5" r="7.5" />
+            <path d="M8.3 14.3a3.6 3.6 0 0 0 5.4 0M8.8 10.5v.2M13.2 10.5v.2M19 3.5v5M16.5 6h5" />
+          </svg>
+          React
+        </button>
+      )}
+    </div>
+  );
+}

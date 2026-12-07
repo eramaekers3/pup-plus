@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { Icon, useNow, Who, Empty } from '../components/ui.jsx';
 import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet } from '../components/sheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
+import { ReactionPills, ReactPicker } from '../components/Reactions.jsx';
+import { heart } from '../reactions.js';
 import { nameOf } from '../session.js';
 import {
   logPotty, logMeal, logTreat, logWater, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
@@ -223,6 +225,9 @@ function DaySummary({ events }) {
 }
 
 function EventRow({ ev, onOpen }) {
+  const [picking, setPicking] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const tapRef = useRef(null);
   const { kind, r, at } = ev;
   let icon = 'paw';
   let text = '';
@@ -277,9 +282,25 @@ function EventRow({ ev, onOpen }) {
     text = r.title;
   }
   if (r.note) sub = sub ? `${sub} · ${r.note}` : r.note;
+  // One tap opens it; a quick double tap hearts it.
+  const onTap = () => {
+    if (tapRef.current) {
+      clearTimeout(tapRef.current);
+      tapRef.current = null;
+      heart(r, text);
+      setBurst(Date.now());
+      return;
+    }
+    tapRef.current = setTimeout(() => {
+      tapRef.current = null;
+      onOpen();
+    }, 250);
+  };
   return (
-    <li>
-      <button className={`event ev-${kind}${r.signaled ? ' signaled' : ''}${r.inside || (kind === 'behavior' && r.type !== 'good') ? ' bad' : ''}`} onClick={onOpen}>
+    <li className="event-item">
+      <div className="event-line">
+      <button className={`event ev-${kind}${r.signaled ? ' signaled' : ''}${r.inside || (kind === 'behavior' && r.type !== 'good') ? ' bad' : ''}`} onClick={onTap}>
+        {burst > 0 && <span key={burst} className="heart-burst" aria-hidden="true">❤️</span>}
         <span className="ev-icon"><Icon name={icon} size={18} /></span>
         <span className="ev-text">
           <b>{text}</b>
@@ -288,6 +309,15 @@ function EventRow({ ev, onOpen }) {
         <span className="ev-time">{kind === 'weight' || kind === 'first' ? '' : clock(at)}</span>
         <Who name={nameOf(r.by)} />
       </button>
+      <button className={`react-btn${picking ? ' on' : ''}`} onClick={() => setPicking(!picking)} aria-label={`React to ${text}`}>
+        <svg className="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="12.5" r="7.5" />
+          <path d="M8.3 14.3a3.6 3.6 0 0 0 5.4 0M8.8 10.5v.2M13.2 10.5v.2M19 3.5v5M16.5 6h5" />
+        </svg>
+      </button>
+      </div>
+      {picking && <ReactPicker target={r} label={text} onDone={() => setPicking(false)} />}
+      <ReactionPills target={r} label={text} />
     </li>
   );
 }
