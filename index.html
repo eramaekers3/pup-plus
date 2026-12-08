@@ -26,150 +26,53 @@
       } catch (e) {}
     </script>
     <style>
-      /* Loading screen: one-color Remi in flat shapes with cut-out markings. A ball bounces in, his eyes
-         follow it, he hops and catches it, squints happily and wags; then a window opens from him into the
-         app. Smooth only: no shakes, slams or shockwaves. */
-      @property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
+      /* Loading screen: the paw steps in, the name rises, three little prints walk while the app loads,
+         then it all drifts forward and dissolves. Smooth only, no hits. */
       #splash {
         position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden;
-        --fur: #66625d; --white: #efe9df; --bg: #1c1c1b; background: var(--bg); color: var(--white);
-        --hole: 0px;
-        -webkit-mask-image: radial-gradient(circle at 50% 40%, transparent calc(var(--hole) - 80px), #000 var(--hole));
-        mask-image: radial-gradient(circle at 50% 40%, transparent calc(var(--hole) - 80px), #000 var(--hole));
+        background: radial-gradient(120% 80% at 50% 42%, #2c2c2a 0%, #1a1a19 55%, #0e0e0d 100%); color: #f2f1ed;
+        transition: opacity 0.5s cubic-bezier(0.4, 0, 0.6, 1) 0.1s;
       }
-      [data-theme='light'] #splash { --fur: #2f2a26; --white: #fffdf9; --bg: #f3ede4; color: var(--fur); }
-      #splash .sp { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -8vh; }
-      #splash svg { width: 250px; height: 270px; overflow: visible; }
-      #splash svg * { transform-box: fill-box; }
-      #splash .ink { fill: var(--fur); }
-      #splash .cut { fill: var(--white); }
-      #splash .line { fill: var(--white); stroke: var(--fur); stroke-width: 5; stroke-linejoin: round; }
-      #splash .stroke { fill: none; stroke: var(--fur); stroke-width: 3.2; stroke-linecap: round; }
-      #splash .ground { stroke: var(--fur); stroke-width: 3; stroke-linecap: round; opacity: 0.25; transform-origin: 50% 50%; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      #splash .dog { transform-origin: 50% 100%; animation: hop 2s linear both; }
-      #splash .head { transform-origin: 50% 90%; animation: look 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .ear-l { transform-origin: 60% 6%; animation: flapL 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .ear-r { transform-origin: 40% 6%; animation: flapR 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .pupils { animation: track 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .eyes-open { transform-origin: 50% 50%; animation: squint 2s ease both; }
-      #splash .eyes-happy { opacity: 0; animation: happy 2s ease both; }
-      #splash .tail { transform-origin: 6% 90%; animation: wag 0.3s 1.35s ease-in-out infinite alternate; }
-      #splash .tongue { transform-origin: 50% 0%; animation: pant 0.4s ease-in-out 3 alternate; }
-      #splash .ball { animation: ball 2s both; }
-      #splash .ball-in { transform-origin: 50% 50%; animation: squash 2s both; }
-      #splash .word { font: 800 34px/1 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif; letter-spacing: -0.045em; animation: rise 0.6s 1.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      #splash .word b { color: var(--paw, #ffb45c); display: inline-block; animation: plus 0.55s 1.65s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-      /* Reveal */
-      #splash.out { animation: open 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards; pointer-events: none; }
-      #splash.out .sp { animation: away 0.8s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
-      #root { transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease, filter 0.9s ease; }
-      html.splashing #root { transform: scale(0.94); opacity: 0.4; filter: blur(6px); }
-
-      /* Timeline (2s): 0–0.3 Remi appears · 0.35 ball bounces · 0.85 ball peaks · 1.25 he catches it · 1.5 lands, squints, wags */
-      @keyframes grow { from { transform: scaleX(0.2); opacity: 0; } }
-      @keyframes hop {
-        0% { opacity: 0; transform: translateY(18px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
-        15% { opacity: 1; transform: none; }
-        48% { transform: none; animation-timing-function: ease-in-out; }
-        54% { transform: translateY(3px) scale(1.03, 0.95); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
-        63% { transform: translateY(-30px) scale(0.98, 1.04); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
-        74% { transform: translateY(0) scale(1.03, 0.96); animation-timing-function: ease-out; }
-        82%, 100% { opacity: 1; transform: none; }
-      }
-      @keyframes look { 0%, 30% { transform: rotate(7deg); } 45%, 60% { transform: rotate(-2deg); } 70% { transform: none; } 84% { transform: rotate(-8deg); } 100% { transform: rotate(-5deg); } }
-      @keyframes flapL { 0%, 52% { transform: none; } 63% { transform: rotate(-14deg); } 76% { transform: rotate(6deg); } 86%, 100% { transform: rotate(4deg); } }
-      @keyframes flapR { 0%, 52% { transform: none; } 63% { transform: rotate(14deg); } 76% { transform: rotate(-6deg); } 86%, 100% { transform: rotate(-2deg); } }
-      @keyframes track {
-        0% { transform: translate(2px, -2px); } 17% { transform: translate(2.6px, 1.6px); } 30% { transform: translate(2px, -2px); }
-        42% { transform: translate(0.6px, -2.8px); } 54% { transform: translate(0, -1.6px); } 62%, 100% { transform: none; }
-      }
-      @keyframes squint { 0%, 64% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: scaleY(0.2); } }
-      @keyframes happy { 0%, 64% { opacity: 0; } 68%, 100% { opacity: 1; } }
-      @keyframes ball {
-        0% { opacity: 0; transform: translate(98px, -150px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-        3% { opacity: 1; }
-        17.5% { transform: translate(78px, 0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
-        42% { transform: translate(34px, -218px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-        63% { transform: translate(0, -136px); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
-        74%, 100% { opacity: 1; transform: translate(0, -106px); }
-      }
-      @keyframes squash { 0%, 15% { transform: none; } 17.5% { transform: scale(1.25, 0.75); } 21%, 100% { transform: none; } }
-      @keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
-      @keyframes pant { from { transform: scaleY(0.8); } to { transform: scaleY(1.1); } }
-      @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
-      @keyframes plus { from { transform: scale(0.3) rotate(-90deg); opacity: 0; } }
-      @keyframes open { from { --hole: 0px; } 75% { opacity: 1; } to { --hole: calc(140vmax + 80px); opacity: 0; } }
-      @keyframes away { to { opacity: 0; transform: translateY(-18px) scale(1.12); filter: blur(3px); } }
-      @media (prefers-reduced-motion: reduce) {
-        #splash *, #splash { animation: none !important; }
-        #splash .ball { transform: translate(0, -106px); } #splash .eyes-happy { opacity: 0; }
-        #splash.out { transition: opacity 0.4s; opacity: 0; }
-        html.splashing #root { transform: none; filter: none; }
-      }
+      [data-theme='light'] #splash { background: radial-gradient(120% 80% at 50% 42%, #fffaf3 0%, #f4eee5 60%, #ebe3d7 100%); color: #2a2622; }
+      #splash .sp { display: flex; flex-direction: column; align-items: center; gap: 18px; margin-top: -6vh; }
+      #splash .glow { position: absolute; left: 50%; top: 44%; width: 380px; height: 380px; margin: -190px 0 0 -190px; border-radius: 50%;
+        background: radial-gradient(circle, var(--paw, #ffb45c) 0%, transparent 62%); opacity: 0; animation: spGlow 1.2s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }
+      #splash .mark { width: 108px; height: 108px; animation: spIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      #splash .word { font: 800 34px/1 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif; letter-spacing: -0.045em; animation: spRise 0.7s 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      #splash .word b { color: var(--paw, #ffb45c); }
+      #splash .steps { display: flex; gap: 12px; height: 14px; }
+      #splash .steps i { width: 10px; height: 12px; border-radius: 50% 50% 45% 45%; background: var(--paw, #ffb45c); opacity: 0.15;
+        animation: spStep 1.2s calc(0.9s + var(--i) * 0.2s) ease-in-out infinite; }
+      #splash .steps i:nth-child(odd) { transform: translateY(3px); }
+      #splash.out { opacity: 0; pointer-events: none; }
+      #splash.out .sp { animation: spAway 0.55s cubic-bezier(0.4, 0, 0.6, 1) both; }
+      @keyframes spIn { from { opacity: 0; transform: translateY(16px) scale(0.92); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+      @keyframes spRise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      @keyframes spGlow { to { opacity: 0.18; } }
+      @keyframes spStep { 0%, 100% { opacity: 0.15; } 40% { opacity: 0.9; } }
+      @keyframes spAway { to { opacity: 0; transform: scale(1.15); filter: blur(5px); } }
+      @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; } }
     </style>
   </head>
   <body>
     <div id="splash" aria-hidden="true">
+      <div class="glow"></div>
       <div class="sp">
-        <!-- Remi, in one color: dark fur is ink, his white markings are cut out -->
-        <svg viewBox="0 0 250 270">
-          <line class="ground" x1="40" y1="246" x2="210" y2="246" />
-          <g class="dog">
-            <path class="tail ink" d="M160 222c22 4 38-6 42-24 2-10-2-18-8-22-4 10-4 20-12 26-6 5-14 6-22 8Z" />
-            <!-- body and haunches -->
-            <path class="ink" d="M80 244c-10-34-4-74 20-88h50c24 14 30 54 20 88Z" />
-            <ellipse class="ink" cx="86" cy="226" rx="24" ry="20" />
-            <ellipse class="ink" cx="164" cy="226" rx="24" ry="20" />
-            <!-- white chest bib and front legs -->
-            <path class="cut" d="M125 150c-20 0-30 18-26 42 3 18 12 28 26 28s23-10 26-28c4-24-6-42-26-42Z" />
-            <rect class="line" x="103" y="186" width="19" height="58" rx="9.5" />
-            <rect class="line" x="128" y="186" width="19" height="58" rx="9.5" />
-            <path class="stroke" d="M108 238v4M116 238v4M134 238v4M142 238v4" />
-            <!-- head -->
-            <g class="head">
-              <g class="ear-l"><path class="ink" d="M90 72c-22 2-32 36-28 62 2 16 18 22 26 10 8-14 12-50 2-72Z" /></g>
-              <g class="ear-r"><path class="ink" d="M160 72c22 2 32 36 28 62-2 16-18 22-26 10-8-14-12-50-2-72Z" /></g>
-              <circle class="ink" cx="125" cy="100" r="44" />
-              <g class="ink">
-                <circle cx="96" cy="66" r="13" /><circle cx="110" cy="57" r="14" /><circle cx="126" cy="54" r="14" /><circle cx="142" cy="58" r="13" /><circle cx="155" cy="69" r="11" /><circle cx="90" cy="80" r="10" />
-                <circle cx="86" cy="112" r="14" /><circle cx="164" cy="112" r="14" />
-              </g>
-              <!-- blaze and muzzle cut-out -->
-              <path class="cut" d="M118 74q7-6 14 0l3 24q19 10 19 25 0 19-29 19t-29-19q0-15 19-25Z" />
-              <!-- eyes: open (following the ball) and happy squint (after the catch) -->
-              <g class="eyes-open">
-                <circle class="cut" cx="106" cy="96" r="6.5" /><circle class="cut" cx="144" cy="96" r="6.5" />
-                <g class="pupils"><circle class="ink" cx="106" cy="96" r="3.6" /><circle class="ink" cx="144" cy="96" r="3.6" /></g>
-              </g>
-              <path class="eyes-happy" d="M99 97q7-8 14 0M137 97q7-8 14 0" fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round" />
-              <!-- nose, mouth, tongue -->
-              <path class="ink" d="M117 112c0-5 4-7 8-7s8 2 8 7-4 8-8 8-8-3-8-8Z" />
-              <path class="tongue ink" d="M119 128c0 9 3 13 6 13s6-4 6-13Z" />
-              <path class="stroke" d="M125 120v5M125 125c-3 5-9 5-12 2M125 125c3 5 9 5 12 2" />
-            </g>
-          </g>
-          <!-- the ball -->
-          <g class="ball"><g class="ball-in">
-            <circle cx="125" cy="235" r="11" fill="var(--paw, #ffb45c)" />
-            <path d="M115 231q10 6 20 0M115 239q10-6 20 0" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="2.4" stroke-linecap="round" />
-          </g></g>
-        </svg>
+        <img class="mark" src="/icons/mark.svg" alt="" />
         <div class="word">pup<b>+</b></div>
+        <div class="steps"><i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i><i style="--i: 3"></i></div>
       </div>
     </div>
     <script>
       (function () {
         var start = Date.now();
-        document.documentElement.classList.add('splashing');
         window.__hideSplash = function () {
           var el = document.getElementById('splash');
           if (!el || el.classList.contains('out')) return;
-          // Let Remi catch his ball and wag (about 2.1s), then open into the app.
           setTimeout(function () {
             el.classList.add('out');
-            requestAnimationFrame(function () { document.documentElement.classList.remove('splashing'); });
-            setTimeout(function () { el.remove(); }, 850);
-          }, Math.max(0, 2100 - (Date.now() - start)));
+            setTimeout(function () { el.remove(); }, 700);
+          }, Math.max(0, 1100 - (Date.now() - start)));
         };
       })();
     </script>
