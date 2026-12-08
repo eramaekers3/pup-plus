@@ -26,61 +26,83 @@
       } catch (e) {}
     </script>
     <style>
-      /* Loading screen: Remi (a gray-tri bernedoodle) bounces up, wags, tilts his head and blinks while
-         the name rises; then a soft window opens from him outward and the home page settles into place.
-         Smooth only: no shakes, slams or shockwaves. */
+      /* Loading screen: one-color Remi in flat shapes with cut-out markings. A ball bounces in, his eyes
+         follow it, he hops and catches it, squints happily and wags; then a window opens from him into the
+         app. Smooth only: no shakes, slams or shockwaves. */
       @property --hole { syntax: '<length>'; inherits: false; initial-value: 0px; }
       #splash {
         position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: hidden;
-        background: radial-gradient(120% 85% at 50% 40%, #2d2d2b 0%, #1b1b1a 55%, #0f0f0e 100%); color: #f2f1ed;
-        --hole: 0px; --so: 0.32;
-        -webkit-mask-image: radial-gradient(circle at 50% 41%, transparent calc(var(--hole) - 80px), #000 var(--hole));
-        mask-image: radial-gradient(circle at 50% 41%, transparent calc(var(--hole) - 80px), #000 var(--hole));
+        --fur: #66625d; --white: #efe9df; --bg: #1c1c1b; background: var(--bg); color: var(--white);
+        --hole: 0px;
+        -webkit-mask-image: radial-gradient(circle at 50% 40%, transparent calc(var(--hole) - 80px), #000 var(--hole));
+        mask-image: radial-gradient(circle at 50% 40%, transparent calc(var(--hole) - 80px), #000 var(--hole));
       }
-      [data-theme='light'] #splash { --so: 0.12; background: radial-gradient(120% 85% at 50% 40%, #fffaf3 0%, #f3ece2 60%, #e9e0d3 100%); color: #2a2622; }
-      #splash .sp { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: -8vh; }
-      #splash .glow { position: absolute; left: 50%; top: 41%; width: 420px; height: 420px; margin: -210px 0 0 -210px; border-radius: 50%;
-        background: radial-gradient(circle, var(--paw, #ffb45c) 0%, transparent 60%); opacity: 0; animation: spGlow 1.4s 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; pointer-events: none; }
-      #splash .dog { width: 236px; height: 236px; overflow: visible; }
-      #splash .dog * { transform-box: fill-box; }
-      #splash .d-all { transform-origin: 50% 100%; animation: dIn 0.85s cubic-bezier(0.3, 1.25, 0.5, 1) both, dBreathe 2.4s 0.85s ease-in-out infinite; }
-      #splash .d-shadow { transform-origin: 50% 50%; animation: shIn 0.85s cubic-bezier(0.3, 1.25, 0.5, 1) both; }
-      #splash .d-head { transform-origin: 50% 85%; animation: tilt 1.1s 0.85s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .d-ear-l { transform-origin: 70% 8%; animation: earL 1.1s 0.85s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .d-ear-r { transform-origin: 30% 8%; animation: earR 1.1s 0.85s cubic-bezier(0.45, 0, 0.3, 1) both; }
-      #splash .d-tail { transform-origin: 8% 92%; animation: wag 0.36s 0.6s ease-in-out infinite alternate; }
-      #splash .d-eyes { transform-origin: 50% 50%; animation: blink 3s 1.35s ease-in-out infinite; }
-      #splash .d-tongue { transform-origin: 50% 0%; animation: pant 0.42s 0.9s ease-in-out infinite alternate; }
-      #splash .word { font: 800 34px/1 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif; letter-spacing: -0.045em; animation: spRise 0.7s 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-      #splash .word b { color: var(--paw, #ffb45c); display: inline-block; animation: plus 0.6s 1s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
-      #splash .steps { display: flex; gap: 12px; height: 14px; margin-top: 8px; }
-      #splash .steps i { width: 10px; height: 12px; border-radius: 50% 50% 45% 45%; background: var(--paw, #ffb45c); opacity: 0.12;
-        animation: spStep 1.2s calc(1s + var(--i) * 0.18s) ease-in-out infinite; }
-      #splash .steps i:nth-child(odd) { transform: translateY(3px); }
-      /* The reveal: a window opens from Remi outward while he floats up and fades; the page settles underneath. */
+      [data-theme='light'] #splash { --fur: #2f2a26; --white: #fffdf9; --bg: #f3ede4; color: var(--fur); }
+      #splash .sp { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: -8vh; }
+      #splash svg { width: 250px; height: 270px; overflow: visible; }
+      #splash svg * { transform-box: fill-box; }
+      #splash .ink { fill: var(--fur); }
+      #splash .cut { fill: var(--white); }
+      #splash .line { fill: var(--white); stroke: var(--fur); stroke-width: 5; stroke-linejoin: round; }
+      #splash .stroke { fill: none; stroke: var(--fur); stroke-width: 3.2; stroke-linecap: round; }
+      #splash .ground { stroke: var(--fur); stroke-width: 3; stroke-linecap: round; opacity: 0.25; transform-origin: 50% 50%; animation: grow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      #splash .dog { transform-origin: 50% 100%; animation: hop 2s linear both; }
+      #splash .head { transform-origin: 50% 90%; animation: look 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
+      #splash .ear-l { transform-origin: 60% 6%; animation: flapL 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
+      #splash .ear-r { transform-origin: 40% 6%; animation: flapR 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
+      #splash .pupils { animation: track 2s cubic-bezier(0.45, 0, 0.3, 1) both; }
+      #splash .eyes-open { transform-origin: 50% 50%; animation: squint 2s ease both; }
+      #splash .eyes-happy { opacity: 0; animation: happy 2s ease both; }
+      #splash .tail { transform-origin: 6% 90%; animation: wag 0.3s 1.35s ease-in-out infinite alternate; }
+      #splash .tongue { transform-origin: 50% 0%; animation: pant 0.4s ease-in-out 3 alternate; }
+      #splash .ball { animation: ball 2s both; }
+      #splash .ball-in { transform-origin: 50% 50%; animation: squash 2s both; }
+      #splash .word { font: 800 34px/1 'Bricolage Grotesque', 'Avenir Next', system-ui, sans-serif; letter-spacing: -0.045em; animation: rise 0.6s 1.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      #splash .word b { color: var(--paw, #ffb45c); display: inline-block; animation: plus 0.55s 1.65s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+      /* Reveal */
       #splash.out { animation: open 0.8s cubic-bezier(0.65, 0, 0.35, 1) forwards; pointer-events: none; }
       #splash.out .sp { animation: away 0.8s cubic-bezier(0.5, 0, 0.3, 1) forwards; }
-      #splash.out .glow { animation: glowOut 0.8s ease forwards; }
       #root { transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease, filter 0.9s ease; }
       html.splashing #root { transform: scale(0.94); opacity: 0.4; filter: blur(6px); }
-      @keyframes dIn { 0% { opacity: 0; transform: translateY(46px) scale(0.86, 0.8); } 55% { opacity: 1; transform: translateY(-6px) scale(0.98, 1.04); } 100% { transform: none; } }
-      @keyframes shIn { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: var(--so, 0.32); transform: none; } }
-      @keyframes dBreathe { 50% { transform: translateY(-2px) scale(1.01, 0.995); } }
-      @keyframes tilt { 0%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(-9deg) translateX(-2px); } }
-      @keyframes earL { 0%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(10deg); } }
-      @keyframes earR { 0%, 100% { transform: rotate(0); } 35%, 70% { transform: rotate(-4deg); } }
-      @keyframes wag { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
-      @keyframes blink { 0%, 44%, 50%, 100% { transform: scaleY(1); } 47% { transform: scaleY(0.1); } }
-      @keyframes pant { from { transform: scaleY(0.82); } to { transform: scaleY(1.08); } }
-      @keyframes spRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-      @keyframes plus { from { transform: scale(0.3) rotate(-90deg); opacity: 0; } to { transform: none; opacity: 1; } }
-      @keyframes spGlow { to { opacity: 0.16; } }
-      @keyframes spStep { 0%, 100% { opacity: 0.12; } 40% { opacity: 0.85; } }
+
+      /* Timeline (2s): 0–0.3 Remi appears · 0.35 ball bounces · 0.85 ball peaks · 1.25 he catches it · 1.5 lands, squints, wags */
+      @keyframes grow { from { transform: scaleX(0.2); opacity: 0; } }
+      @keyframes hop {
+        0% { opacity: 0; transform: translateY(18px) scale(0.96); animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); }
+        15% { opacity: 1; transform: none; }
+        48% { transform: none; animation-timing-function: ease-in-out; }
+        54% { transform: translateY(3px) scale(1.03, 0.95); animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+        63% { transform: translateY(-30px) scale(0.98, 1.04); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+        74% { transform: translateY(0) scale(1.03, 0.96); animation-timing-function: ease-out; }
+        82%, 100% { opacity: 1; transform: none; }
+      }
+      @keyframes look { 0%, 30% { transform: rotate(7deg); } 45%, 60% { transform: rotate(-2deg); } 70% { transform: none; } 84% { transform: rotate(-8deg); } 100% { transform: rotate(-5deg); } }
+      @keyframes flapL { 0%, 52% { transform: none; } 63% { transform: rotate(-14deg); } 76% { transform: rotate(6deg); } 86%, 100% { transform: rotate(4deg); } }
+      @keyframes flapR { 0%, 52% { transform: none; } 63% { transform: rotate(14deg); } 76% { transform: rotate(-6deg); } 86%, 100% { transform: rotate(-2deg); } }
+      @keyframes track {
+        0% { transform: translate(2px, -2px); } 17% { transform: translate(2.6px, 1.6px); } 30% { transform: translate(2px, -2px); }
+        42% { transform: translate(0.6px, -2.8px); } 54% { transform: translate(0, -1.6px); } 62%, 100% { transform: none; }
+      }
+      @keyframes squint { 0%, 64% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: scaleY(0.2); } }
+      @keyframes happy { 0%, 64% { opacity: 0; } 68%, 100% { opacity: 1; } }
+      @keyframes ball {
+        0% { opacity: 0; transform: translate(98px, -150px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+        3% { opacity: 1; }
+        17.5% { transform: translate(78px, 0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+        42% { transform: translate(34px, -218px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+        63% { transform: translate(0, -136px); animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4); }
+        74%, 100% { opacity: 1; transform: translate(0, -106px); }
+      }
+      @keyframes squash { 0%, 15% { transform: none; } 17.5% { transform: scale(1.25, 0.75); } 21%, 100% { transform: none; } }
+      @keyframes wag { from { transform: rotate(-14deg); } to { transform: rotate(12deg); } }
+      @keyframes pant { from { transform: scaleY(0.8); } to { transform: scaleY(1.1); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+      @keyframes plus { from { transform: scale(0.3) rotate(-90deg); opacity: 0; } }
       @keyframes open { from { --hole: 0px; } 75% { opacity: 1; } to { --hole: calc(140vmax + 80px); opacity: 0; } }
       @keyframes away { to { opacity: 0; transform: translateY(-18px) scale(1.12); filter: blur(3px); } }
-      @keyframes glowOut { to { opacity: 0; } }
       @media (prefers-reduced-motion: reduce) {
         #splash *, #splash { animation: none !important; }
+        #splash .ball { transform: translate(0, -106px); } #splash .eyes-happy { opacity: 0; }
         #splash.out { transition: opacity 0.4s; opacity: 0; }
         html.splashing #root { transform: none; filter: none; }
       }
@@ -88,72 +110,51 @@
   </head>
   <body>
     <div id="splash" aria-hidden="true">
-      <div class="glow"></div>
       <div class="sp">
-        <!-- Remi: a gray-tri bernedoodle, sitting -->
-        <svg class="dog" viewBox="0 0 240 240">
-          <defs>
-            <radialGradient id="sf" cx="45%" cy="30%" r="75%"><stop offset="0" stop-color="#7b8089" /><stop offset="1" stop-color="#4c5058" /></radialGradient>
-            <radialGradient id="sd" cx="45%" cy="25%" r="80%"><stop offset="0" stop-color="#5a5f68" /><stop offset="1" stop-color="#33363c" /></radialGradient>
-            <radialGradient id="sw" cx="45%" cy="30%" r="80%"><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#e4dfd7" /></radialGradient>
-          </defs>
-          <ellipse class="d-shadow" cx="120" cy="219" rx="62" ry="7" fill="#000" />
-          <g class="d-all">
-            <!-- tail -->
-            <g class="d-tail">
-              <path d="M158 196c18-4 30-18 30-36 0-10-6-17-12-17" fill="none" stroke="url(#sd)" stroke-width="15" stroke-linecap="round" />
-              <circle cx="176" cy="144" r="8" fill="#f2efe9" />
-            </g>
-            <!-- body -->
-            <path d="M76 156c-8 20-10 42-6 56 4 9 92 9 100 0 4-14 2-36-6-56-10-22-78-22-88 0Z" fill="url(#sf)" />
-            <path d="M84 168c-3 10-2 20 0 24M156 168c3 10 2 20 0 24" stroke="#3b3e44" stroke-width="3" stroke-linecap="round" fill="none" opacity="0.5" />
-            <!-- white chest -->
-            <path d="M120 144c-16 0-24 14-22 34 2 18 10 26 22 26s20-8 22-26c2-20-6-34-22-34Z" fill="url(#sw)" />
-            <!-- front legs and paws -->
-            <rect x="92" y="180" width="20" height="30" rx="10" fill="url(#sf)" />
-            <rect x="128" y="180" width="20" height="30" rx="10" fill="url(#sf)" />
-            <rect x="94" y="196" width="16" height="6" rx="3" fill="#c58a5a" />
-            <rect x="130" y="196" width="16" height="6" rx="3" fill="#c58a5a" />
-            <ellipse cx="102" cy="211" rx="14" ry="8" fill="url(#sw)" />
-            <ellipse cx="138" cy="211" rx="14" ry="8" fill="url(#sw)" />
-            <path d="M97 212v3M102 212v4M107 212v3M133 212v3M138 212v4M143 212v3" stroke="#bdb6ab" stroke-width="1.6" stroke-linecap="round" />
+        <!-- Remi, in one color: dark fur is ink, his white markings are cut out -->
+        <svg viewBox="0 0 250 270">
+          <line class="ground" x1="40" y1="246" x2="210" y2="246" />
+          <g class="dog">
+            <path class="tail ink" d="M160 222c22 4 38-6 42-24 2-10-2-18-8-22-4 10-4 20-12 26-6 5-14 6-22 8Z" />
+            <!-- body and haunches -->
+            <path class="ink" d="M80 244c-10-34-4-74 20-88h50c24 14 30 54 20 88Z" />
+            <ellipse class="ink" cx="86" cy="226" rx="24" ry="20" />
+            <ellipse class="ink" cx="164" cy="226" rx="24" ry="20" />
+            <!-- white chest bib and front legs -->
+            <path class="cut" d="M125 150c-20 0-30 18-26 42 3 18 12 28 26 28s23-10 26-28c4-24-6-42-26-42Z" />
+            <rect class="line" x="103" y="186" width="19" height="58" rx="9.5" />
+            <rect class="line" x="128" y="186" width="19" height="58" rx="9.5" />
+            <path class="stroke" d="M108 238v4M116 238v4M134 238v4M142 238v4" />
             <!-- head -->
-            <g class="d-head">
-              <g class="d-ear-l"><path d="M80 70c-14 4-22 26-20 48 2 16 12 24 22 20 8-4 10-26 8-44-1-14-4-26-10-24Z" fill="url(#sd)" /></g>
-              <g class="d-ear-r"><path d="M160 70c14 4 22 26 20 48-2 16-12 24-22 20-8-4-10-26-8-44 1-14 4-26 10-24Z" fill="url(#sd)" /></g>
-              <!-- head fur with curly top -->
-              <ellipse cx="120" cy="98" rx="44" ry="42" fill="url(#sf)" />
-              <g fill="#6f747d">
-                <circle cx="94" cy="62" r="12" /><circle cx="108" cy="54" r="13" /><circle cx="124" cy="52" r="13" /><circle cx="139" cy="57" r="12" /><circle cx="150" cy="67" r="10" /><circle cx="86" cy="73" r="9" />
+            <g class="head">
+              <g class="ear-l"><path class="ink" d="M90 72c-22 2-32 36-28 62 2 16 18 22 26 10 8-14 12-50 2-72Z" /></g>
+              <g class="ear-r"><path class="ink" d="M160 72c22 2 32 36 28 62-2 16-18 22-26 10-8-14-12-50-2-72Z" /></g>
+              <circle class="ink" cx="125" cy="100" r="44" />
+              <g class="ink">
+                <circle cx="96" cy="66" r="13" /><circle cx="110" cy="57" r="14" /><circle cx="126" cy="54" r="14" /><circle cx="142" cy="58" r="13" /><circle cx="155" cy="69" r="11" /><circle cx="90" cy="80" r="10" />
+                <circle cx="86" cy="112" r="14" /><circle cx="164" cy="112" r="14" />
               </g>
-              <g fill="none" stroke="#575c64" stroke-width="2.2" stroke-linecap="round" opacity="0.8">
-                <path d="M100 60c3-3 7-3 9 0M116 54c3-3 7-3 9 0M132 57c3-3 7-3 9 0M90 70c2-3 6-3 8 0" />
+              <!-- blaze and muzzle cut-out -->
+              <path class="cut" d="M118 74q7-6 14 0l3 24q19 10 19 25 0 19-29 19t-29-19q0-15 19-25Z" />
+              <!-- eyes: open (following the ball) and happy squint (after the catch) -->
+              <g class="eyes-open">
+                <circle class="cut" cx="106" cy="96" r="6.5" /><circle class="cut" cx="144" cy="96" r="6.5" />
+                <g class="pupils"><circle class="ink" cx="106" cy="96" r="3.6" /><circle class="ink" cx="144" cy="96" r="3.6" /></g>
               </g>
-              <!-- white blaze -->
-              <path d="M113 76q7-7 14 0l3 22q16 12 16 26 0 18-26 18t-26-18q0-14 16-26Z" fill="url(#sw)" />
-              <!-- tan cheeks and brows (the tri) -->
-              <ellipse cx="94" cy="118" rx="9" ry="7" fill="#c58a5a" />
-              <ellipse cx="146" cy="118" rx="9" ry="7" fill="#c58a5a" />
-              <ellipse cx="100" cy="82" rx="5" ry="3.6" fill="#c58a5a" />
-              <ellipse cx="140" cy="82" rx="5" ry="3.6" fill="#c58a5a" />
-              <!-- eyes -->
-              <g class="d-eyes">
-                <ellipse cx="101" cy="94" rx="6.2" ry="6.6" fill="#1b1a1c" />
-                <ellipse cx="139" cy="94" rx="6.2" ry="6.6" fill="#1b1a1c" />
-                <circle cx="103.2" cy="91.5" r="2.1" fill="#fff" />
-                <circle cx="141.2" cy="91.5" r="2.1" fill="#fff" />
-              </g>
-              <!-- muzzle, nose, mouth, tongue -->
-              <ellipse cx="120" cy="121" rx="22" ry="16" fill="url(#sw)" />
-              <path class="d-tongue" d="M113 129c0 10 3 15 7 15s7-5 7-15Z" fill="#ef8e9a" />
-              <path d="M120 116v8M120 124c-3 5-9 6-12 3M120 124c3 5 9 6 12 3" fill="none" stroke="#2a2a2d" stroke-width="2.4" stroke-linecap="round" />
-              <path d="M110 108c0-5 4-7 10-7s10 2 10 7-5 9-10 9-10-4-10-9Z" fill="#1d1c1f" />
-              <ellipse cx="116.5" cy="105" rx="3" ry="1.8" fill="#fff" opacity="0.55" />
+              <path class="eyes-happy" d="M99 97q7-8 14 0M137 97q7-8 14 0" fill="none" stroke="var(--white)" stroke-width="4" stroke-linecap="round" />
+              <!-- nose, mouth, tongue -->
+              <path class="ink" d="M117 112c0-5 4-7 8-7s8 2 8 7-4 8-8 8-8-3-8-8Z" />
+              <path class="tongue ink" d="M119 128c0 9 3 13 6 13s6-4 6-13Z" />
+              <path class="stroke" d="M125 120v5M125 125c-3 5-9 5-12 2M125 125c3 5 9 5 12 2" />
             </g>
           </g>
+          <!-- the ball -->
+          <g class="ball"><g class="ball-in">
+            <circle cx="125" cy="235" r="11" fill="var(--paw, #ffb45c)" />
+            <path d="M115 231q10 6 20 0M115 239q10-6 20 0" fill="none" stroke="rgba(0,0,0,0.35)" stroke-width="2.4" stroke-linecap="round" />
+          </g></g>
         </svg>
         <div class="word">pup<b>+</b></div>
-        <div class="steps"><i style="--i: 0"></i><i style="--i: 1"></i><i style="--i: 2"></i><i style="--i: 3"></i></div>
       </div>
     </div>
     <script>
@@ -163,12 +164,12 @@
         window.__hideSplash = function () {
           var el = document.getElementById('splash');
           if (!el || el.classList.contains('out')) return;
-          // Let Remi finish his hello (about 1.7s), then open into the app.
+          // Let Remi catch his ball and wag (about 2.1s), then open into the app.
           setTimeout(function () {
             el.classList.add('out');
             requestAnimationFrame(function () { document.documentElement.classList.remove('splashing'); });
             setTimeout(function () { el.remove(); }, 850);
-          }, Math.max(0, 1700 - (Date.now() - start)));
+          }, Math.max(0, 2100 - (Date.now() - start)));
         };
       })();
     </script>
