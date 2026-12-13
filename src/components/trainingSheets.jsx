@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Sheet, Field, Icon, Seg } from './ui.jsx';
-import { put, get } from '../store.js';
+import { put, get, useKind } from '../store.js';
 import { nameOf } from '../session.js';
 import { removeWithUndo } from '../model.js';
 import { SETTINGS, NEED, commands, mastery, saveSession, sessions } from '../training.js';
+import { focusFor, addFocus, removeFocus, isFull } from '../focus.js';
 import { toLocalInput, fromLocalInput, dayLabel, dayKey } from '../lib/dates.js';
 
 function Stepper({ value, onChange, label }) {
@@ -24,7 +25,10 @@ const SETTING_OPTS = SETTINGS.map((s) => ({ id: s.id, name: s.name }));
 
 /** End-of-session summary: for each command you worked on, how many he got out of how many tries. */
 export function SessionSheet({ onClose, existing }) {
-  const cmds = commands();
+  const cmds = commands()
+    .map((c) => ({ c, f: focusFor(c.id) }))
+    .sort((a, b) => (a.f ? a.f.rank : 9) - (b.f ? b.f.rank : 9))
+    .map((x) => x.c);
   const [setting, setSetting] = useState(existing ? existing.setting || 0 : +(sessionStorage.getItem('pup.trainSetting') || 0));
   const [counts, setCounts] = useState(() => {
     const m = {};
@@ -88,7 +92,7 @@ export function SessionSheet({ onClose, existing }) {
             <div key={c.id} className={`session-row${r.tries ? ' on' : ''}`}>
               <span className="sr-word">
                 <b>{c.word}</b>
-                <small>{lvl >= 4 ? 'Mastered' : lvl === setting ? 'This level' : lvl < setting ? `Still on ${SETTINGS[lvl].name}` : `Past ${SETTINGS[setting].name}`}</small>
+                <small>{focusFor(c.id) && <span className="focus-tag">Focus #{focusFor(c.id).rank} · </span>}{lvl >= 4 ? 'Mastered' : lvl === setting ? 'This level' : lvl < setting ? `Still on ${SETTINGS[lvl].name}` : `Past ${SETTINGS[setting].name}`}</small>
               </span>
               <Stepper value={r.hit} onChange={(v) => set(c.id, 'hit', v)} label={`${c.word} got it`} />
               <Stepper value={r.tries} onChange={(v) => set(c.id, 'tries', v)} label={`${c.word} tries`} />
@@ -162,6 +166,7 @@ export function CommandSheet({ onClose, existing }) {
       <Field label="Action / hand signal">
         <input className="input" value={action} onChange={(e) => setAction(e.target.value)} placeholder="Point to your left leg" />
       </Field>
+      {existing && <FocusToggle command={existing} />}
       <Field label="How we teach it">
         <textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Lure with a treat at the knee, mark with 'yes'" />
       </Field>
@@ -214,6 +219,21 @@ export function CommandSheet({ onClose, existing }) {
         </div>
       )}
     </Sheet>
+  );
+}
+
+function FocusToggle({ command }) {
+  useKind('focus');
+  const f = focusFor(command.id);
+  const blocked = !f && isFull();
+  return (
+    <label className="toggle-row">
+      <span>
+        <b>{f ? `Priority focus #${f.rank}` : 'Priority focus'}</b>
+        <small>{blocked ? 'You already have 3 focuses. Finish or remove one first.' : 'Shows at the top of Training and first in sessions'}</small>
+      </span>
+      <input type="checkbox" checked={!!f} disabled={blocked} onChange={() => (f ? removeFocus(f) : addFocus({ commandId: command.id }))} />
+    </label>
   );
 }
 

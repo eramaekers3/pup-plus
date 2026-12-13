@@ -3,15 +3,18 @@ import { Icon, Empty } from '../components/ui.jsx';
 import { SessionSheet, CommandSheet, MasteryBar, commandWord } from '../components/trainingSheets.jsx';
 import BehaviorSection from './BehaviorSection.jsx';
 import SocialSection from './SocialSection.jsx';
+import FocusSection from './FocusSection.jsx';
 import { useKind, useVersion, hasPulled, useSyncStatus } from '../store.js';
 import { nameOf } from '../session.js';
 import { SETTINGS, commands, mastery, sessions, seedTraining } from '../training.js';
 import { dayKey, dayLabel, clock } from '../lib/dates.js';
+import { focusFor } from '../focus.js';
 
 export default function TrainingView() {
   useVersion();
   useKind('command');
   useKind('session');
+  useKind('focus');
   const status = useSyncStatus();
   const [sheet, setSheet] = useState(null);
   const [showAll, setShowAll] = useState(false);
@@ -22,7 +25,7 @@ export default function TrainingView() {
   }, [status]);
 
   const cmds = commands();
-  const list = cmds.map((c) => ({ c, m: mastery(c.id) }));
+  const list = cmds.map((c) => ({ c, m: mastery(c.id), f: focusFor(c.id) })).sort((a, b) => (a.f ? a.f.rank : 9) - (b.f ? b.f.rank : 9));
   const mastered = list.filter((x) => x.m.level >= 4).length;
   const recent = sessions();
   const weekAgo = Date.now() - 7 * 86400000;
@@ -46,16 +49,22 @@ export default function TrainingView() {
         </div>
       )}
 
+      <FocusSection />
+
+      <h3 className="sub-head">Commands</h3>
       {cmds.length === 0 ? (
         <Empty icon="target" title="No commands yet">Add the words you use, like “Heel” with a point to your leg.</Empty>
       ) : (
         <ul className="cmd-list">
-          {list.map(({ c, m }) => (
+          {list.map(({ c, m, f }) => (
             <li key={c.id}>
-              <button className={`cmd${m.level >= 4 ? ' mastered' : ''}`} onClick={() => setSheet({ type: 'command', existing: c })}>
+              <button className={`cmd${m.level >= 4 ? ' mastered' : ''}${f ? ' focused' : ''}`} onClick={() => setSheet({ type: 'command', existing: c })}>
                 <div className="cmd-top">
                   <span className="cmd-word">
-                    <b>{c.word}</b>
+                    <b>
+                      {c.word}
+                      {f && <span className="cmd-flag"><Icon name="flag" size={11} />#{f.rank}</span>}
+                    </b>
                     {c.action ? <small>{c.action}</small> : <small className="dim">Add your action</small>}
                   </span>
                   <span className="cmd-level">
