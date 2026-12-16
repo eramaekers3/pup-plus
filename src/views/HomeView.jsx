@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { Icon, useNow, Who, Empty } from '../components/ui.jsx';
 import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet, CrateSheet } from '../components/sheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
@@ -10,6 +10,9 @@ import {
   logPotty, logMeal, logWater, crateLabel, whineLabel, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
   typicalGap, behaviorName,
 } from '../model.js';
+import TodayHero from '../components/TodayHero.jsx';
+import { useSkin, useThemePrefs } from '../lib/theme.js';
+import { buttonSpan, orderedParts } from '../lib/homeLayout.js';
 import { dayKey, addDays, dayLabel, clock, ago, hhmmLabel, dur, toMin } from '../lib/dates.js';
 
 export default function HomeView() {
@@ -18,6 +21,11 @@ export default function HomeView() {
   const [day, setDay] = useState(dayKey());
   const [sheet, setSheet] = useState(null);
   const photoInput = useRef(null);
+  const skin = useSkin();
+  const prefs = useThemePrefs();
+  const hidden = prefs.hidden || {};
+  const off = prefs.buttonsOff || {};
+  const span = (id) => ({ gridColumn: `span ${buttonSpan(id, off)}` });
   useKind('walk');
   useKind('sleep');
 
@@ -37,122 +45,117 @@ export default function HomeView() {
   const since = (r, key = 'at') => (r ? ago(now - new Date(r[key]).getTime(), true) : '—');
   const nextPotty = lastPotty && gap ? new Date(new Date(lastPotty.at).getTime() + gap * 60000) : null;
 
-  return (
-    <div className="view">
-      {walk && (
-        <div className="walk-banner">
-          <span className="pulse" />
-          <div>
-            <b>On a walk · {ago(now - new Date(walk.start).getTime())}</b>
-            <small>Started {clock(walk.start)} by {nameOf(walk.by)}</small>
-          </div>
-          <button className="btn primary small" onClick={() => endWalk(walk)}>
-            <Icon name="stop" size={16} /> End
-          </button>
-        </div>
-      )}
-
-      {nap && (
-        <div className="walk-banner sleep-banner">
-          <Icon name="moon" size={20} />
-          <div>
-            <b>Asleep · {ago(now - new Date(nap.start).getTime())}</b>
-            <small>Since {clock(nap.start)}{nap.where === 'crate' ? ' in the crate' : ''} · {nameOf(nap.by)}</small>
-          </div>
-          <button className="btn primary small" onClick={() => endSleep(nap)}>
-            <Icon name="sunrise" size={16} /> Woke up
-          </button>
-        </div>
-      )}
-
+  const hint = (!skin || hidden.since) && (gap || nextPotty) && (
+    <p className="hint-line">
+      <Icon name="clock" size={16} /> Usually goes every {dur(gap)}
+      {nextPotty && nextPotty > now - 60 * 60000 ? <> · next around <b>{clock(nextPotty.toISOString())}</b></> : null}
+    </p>
+  );
+  const tiles = (
+    <>
+      <div><small>Meal</small><b>{since(lastMeal)}</b></div>
+      <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
+      <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
+    </>
+  );
+  // The Today page's parts. Their order, and which ones show, is up to each person.
+  const parts = {
+    since: skin ? (
+      <TodayHero skin={skin} now={now} last={lastPotty} gap={gap} next={nextPotty}>
+        <div className="since">{tiles}</div>
+      </TodayHero>
+    ) : (
       <div className="since four">
         <div><small>Potty</small><b>{since(lastPotty)}</b></div>
-        <div><small>Meal</small><b>{since(lastMeal)}</b></div>
-        <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
-        <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
+        {tiles}
       </div>
-
-      <Streaks />
-
-      <section className="quick">
-        <button className="q q-pee" onClick={() => logPotty({ pee: true })}>
-          <Icon name="drop" size={26} />
-          <span>Pee</span>
-        </button>
-        <button className="q q-poop" onClick={() => logPotty({ poop: true })}>
-          <Icon name="poop" size={26} />
-          <span>Poop</span>
-        </button>
-        <button className="q q-both" onClick={() => logPotty({ pee: true, poop: true })}>
-          <span className="duo"><Icon name="drop" size={20} /><Icon name="poop" size={20} /></span>
-          <span>Both</span>
-        </button>
-        <button className="q q-meal" onClick={() => logMeal()}>
-          <Icon name="bowl" size={26} />
-          <span>{next ? next.label : 'Meal'}</span>
-        </button>
-        <button className={`q q-walk${walk ? ' on' : ''}`} onClick={() => (walk ? endWalk(walk) : startWalk())}>
-          <Icon name={walk ? 'stop' : 'walk'} size={26} />
-          <span>{walk ? 'End walk' : 'Walk'}</span>
-        </button>
-        <button className={`q q-sleep${nap ? ' on' : ''}`} onClick={() => (nap ? endSleep(nap) : startSleep())}>
-          <Icon name={nap ? 'sunrise' : 'moon'} size={26} />
-          <span>{nap ? 'Woke up' : 'Sleep'}</span>
-        </button>
-        <button className="q sm q-crate" onClick={() => setSheet({ type: 'crate' })}>
-          <Icon name="crate" size={24} />
-          <span>Crate</span>
-        </button>
-        <button className="q sm" onClick={() => logWater()}>
-          <Icon name="water" size={24} />
-          <span>Water</span>
-        </button>
-        <button className="q sm" onClick={() => photoInput.current.click()}>
-          <Icon name="camera" size={24} />
-          <span>Photo</span>
-        </button>
-        <button className="q sm q-bad" onClick={() => setSheet({ type: 'bad' })}>
-          <Icon name="alert" size={24} />
-          <span>Bad</span>
-        </button>
-      </section>
-      <input
-        ref={photoInput}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={(e) => {
-          const f = e.target.files && e.target.files[0];
-          e.target.value = '';
-          if (f) setSheet({ type: 'photo', file: f });
-        }}
-      />
-
-      {(gap || nextPotty) && (
-        <p className="hint-line">
-          <Icon name="clock" size={16} /> Usually goes every {dur(gap)}
-          {nextPotty && nextPotty > now - 60 * 60000 ? <> · next around <b>{clock(nextPotty.toISOString())}</b></> : null}
-        </p>
-      )}
-
-      {plan.length > 0 && (
-        <section className="meals-today">
-          {plan.map((m) => {
-            const fed = fedToday.find((f) => f.mealId === m.id);
-            const late = !fed && toMin(m.time) < new Date(now).getHours() * 60 + new Date(now).getMinutes();
-            return (
-              <button key={m.id} className={`meal-chip${fed ? ' fed' : ''}${late ? ' late' : ''}`} onClick={() => (fed ? setSheet({ type: 'event', ev: { kind: 'meal', r: fed } }) : logMeal({ mealId: m.id }))}>
-                <span className="tick">{fed ? <Icon name="check" size={14} /> : null}</span>
-                <span>
-                  <b>{m.label}</b>
-                  <small>{fed ? `${clock(fed.at)} · ${nameOf(fed.by)}` : hhmmLabel(m.time) + (m.amount ? ` · ${m.amount}` : '')}</small>
-                </span>
-              </button>
-            );
-          })}
+    ),
+    streaks: <Streaks />,
+    buttons: (
+      <>
+        <section className="quick">
+          {!off.pee && (
+            <button className="q q-pee" style={span('pee')} onClick={() => logPotty({ pee: true })}>
+              <Icon name="drop" size={26} />
+              <span>Pee</span>
+            </button>
+          )}
+          {!off.poop && (
+            <button className="q q-poop" style={span('poop')} onClick={() => logPotty({ poop: true })}>
+              <Icon name="poop" size={26} />
+              <span>Poop</span>
+            </button>
+          )}
+          {!off.both && (
+            <button className="q q-both" style={span('both')} onClick={() => logPotty({ pee: true, poop: true })}>
+              <span className="duo"><Icon name="drop" size={20} /><Icon name="poop" size={20} /></span>
+              <span>Both</span>
+            </button>
+          )}
+          {!off.meal && (
+            <button className="q q-meal" style={span('meal')} onClick={() => logMeal()}>
+              <Icon name="bowl" size={26} />
+              <span>{next ? next.label : 'Meal'}</span>
+            </button>
+          )}
+          {!off.walk && (
+            <button className={`q q-walk${walk ? ' on' : ''}`} style={span('walk')} onClick={() => (walk ? endWalk(walk) : startWalk())}>
+              <Icon name={walk ? 'stop' : 'walk'} size={26} />
+              <span>{walk ? 'End walk' : 'Walk'}</span>
+            </button>
+          )}
+          {!off.sleep && (
+            <button className={`q q-sleep${nap ? ' on' : ''}`} style={span('sleep')} onClick={() => (nap ? endSleep(nap) : startSleep())}>
+              <Icon name={nap ? 'sunrise' : 'moon'} size={26} />
+              <span>{nap ? 'Woke up' : 'Sleep'}</span>
+            </button>
+          )}
+          {!off.crate && (
+            <button className="q sm q-crate" style={span('crate')} onClick={() => setSheet({ type: 'crate' })}>
+              <Icon name="crate" size={24} />
+              <span>Crate</span>
+            </button>
+          )}
+          {!off.water && (
+            <button className="q sm" style={span('water')} onClick={() => logWater()}>
+              <Icon name="water" size={24} />
+              <span>Water</span>
+            </button>
+          )}
+          {!off.photo && (
+            <button className="q sm" style={span('photo')} onClick={() => photoInput.current.click()}>
+              <Icon name="camera" size={24} />
+              <span>Photo</span>
+            </button>
+          )}
+          {!off.bad && (
+            <button className="q sm q-bad" style={span('bad')} onClick={() => setSheet({ type: 'bad' })}>
+              <Icon name="alert" size={24} />
+              <span>Bad</span>
+            </button>
+          )}
         </section>
-      )}
-
+        {hint}
+      </>
+    ),
+    meals: plan.length > 0 && (
+      <section className="meals-today">
+        {plan.map((m) => {
+          const fed = fedToday.find((f) => f.mealId === m.id);
+          const late = !fed && toMin(m.time) < new Date(now).getHours() * 60 + new Date(now).getMinutes();
+          return (
+            <button key={m.id} className={`meal-chip${fed ? ' fed' : ''}${late ? ' late' : ''}`} onClick={() => (fed ? setSheet({ type: 'event', ev: { kind: 'meal', r: fed } }) : logMeal({ mealId: m.id }))}>
+              <span className="tick">{fed ? <Icon name="check" size={14} /> : null}</span>
+              <span>
+                <b>{m.label}</b>
+                <small>{fed ? `${clock(fed.at)} · ${nameOf(fed.by)}` : hhmmLabel(m.time) + (m.amount ? ` · ${m.amount}` : '')}</small>
+              </span>
+            </button>
+          );
+        })}
+      </section>
+    ),
+    feed: (
       <section className="feed">
         <div className="feed-head">
           <button className="icon-btn" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
@@ -182,6 +185,51 @@ export default function HomeView() {
           </button>
         </div>
       </section>
+    ),
+  };
+
+  return (
+    <div className="view">
+      {walk && (
+        <div className="walk-banner">
+          <span className="pulse" />
+          <div>
+            <b>On a walk · {ago(now - new Date(walk.start).getTime())}</b>
+            <small>Started {clock(walk.start)} by {nameOf(walk.by)}</small>
+          </div>
+          <button className="btn primary small" onClick={() => endWalk(walk)}>
+            <Icon name="stop" size={16} /> End
+          </button>
+        </div>
+      )}
+
+      {nap && (
+        <div className="walk-banner sleep-banner">
+          <Icon name="moon" size={20} />
+          <div>
+            <b>Asleep · {ago(now - new Date(nap.start).getTime())}</b>
+            <small>Since {clock(nap.start)}{nap.where === 'crate' ? ' in the crate' : ''} · {nameOf(nap.by)}</small>
+          </div>
+          <button className="btn primary small" onClick={() => endSleep(nap)}>
+            <Icon name="sunrise" size={16} /> Woke up
+          </button>
+        </div>
+      )}
+
+      {orderedParts(prefs.order)
+        .filter((p) => !hidden[p.id])
+        .map((p) => <Fragment key={p.id}>{parts[p.id]}</Fragment>)}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files && e.target.files[0];
+          e.target.value = '';
+          if (f) setSheet({ type: 'photo', file: f });
+        }}
+      />
 
       {sheet && sheet.type === 'event' && <EventSheet ev={sheet.ev} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'weight' && <WeightSheet existing={sheet.existing} onClose={() => setSheet(null)} />}

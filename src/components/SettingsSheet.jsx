@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Sheet, Field, Icon, Seg } from './ui.jsx';
+import { Sheet, Field, Icon } from './ui.jsx';
 import { put, useKind, useSyncStatus } from '../store.js';
 import { useSession, renamePup, setMyName, signOut } from '../session.js';
 import { profile, saveProfile, removeWithUndo } from '../model.js';
-import { ACCENTS, MODES, useThemePrefs, setTheme } from '../lib/theme.js';
+import { useThemePrefs } from '../lib/theme.js';
+import { lookById } from '../lib/looks.js';
+import CustomizeSheet from './CustomizeSheet.jsx';
 import { enablePush, disablePush, currentSubscription, pushSupported, isStandalone } from '../lib/push.js';
 import { uploadPhoto } from '../lib/photos.js';
 import { Thumb } from '../views/PhotosView.jsx';
@@ -26,6 +28,7 @@ export default function SettingsSheet({ onClose }) {
   const status = useSyncStatus();
   const avatarInput = useRef(null);
   const [busy, setBusy] = useState(false);
+  const [customizing, setCustomizing] = useState(false);
 
   const saveAll = async () => {
     saveProfile({ birthday: birthday || undefined, homeDate: homeDate || undefined, breed: breed.trim(), vet: vet.trim(), food: food.trim() });
@@ -143,13 +146,14 @@ export default function SettingsSheet({ onClose }) {
 
       <section className="set-group">
         <h3>Look</h3>
-        <p className="muted small">Just for you. Your wife picks her own.</p>
-        <Seg value={theme.mode} options={MODES} onChange={(mode) => setTheme({ mode })} />
-        <div className="swatches">
-          {ACCENTS.map((a) => (
-            <button key={a.id} className={`swatch${theme.accent === a.hex ? ' on' : ''}`} style={{ '--c': a.hex }} onClick={() => setTheme({ accent: a.hex })} aria-label={a.name} title={a.name} />
-          ))}
-        </div>
+        <p className="muted small">Just for you. Everyone picks their own.</p>
+        <button className="cus-open" onClick={() => setCustomizing(true)}>
+          <span>
+            <b>Customize</b>
+            <small>{lookById(theme.look).name} look, colors, fonts, spacing and your Today page</small>
+          </span>
+          <Icon name="right" size={18} />
+        </button>
       </section>
 
       <Notifications />
@@ -163,6 +167,7 @@ export default function SettingsSheet({ onClose }) {
           Sign out
         </button>
       </section>
+      {customizing && <CustomizeSheet onClose={() => setCustomizing(false)} />}
     </Sheet>
   );
 }

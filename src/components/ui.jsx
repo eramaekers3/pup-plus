@@ -56,6 +56,7 @@ const P = {
   flag: <path d="M5.5 21V4M5.5 4.5h11l-2 4 2 4h-11" />,
   people: <><circle cx="9" cy="8.5" r="3.2" /><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.5a5.5 5.5 0 0 1 3 5" /></>,
   play: <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />,
+  grip: <><circle cx="9" cy="6.5" r="1.3" /><circle cx="15" cy="6.5" r="1.3" /><circle cx="9" cy="12" r="1.3" /><circle cx="15" cy="12" r="1.3" /><circle cx="9" cy="17.5" r="1.3" /><circle cx="15" cy="17.5" r="1.3" /></>,
   stop: <rect x="6.5" y="6.5" width="11" height="11" rx="2" />,
 };
 export function Icon({ name, size = 20 }) {

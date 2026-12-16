@@ -69,6 +69,7 @@ function Main() {
 
   return (
     <div className="app">
+      <div className="clock-shade" aria-hidden="true" />
       <header className="topbar">
         <button className="pup-id" onClick={() => setSettings(true)}>
           <span className="avatar">{p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <PawMark size={26} />}</span>
@@ -91,7 +92,7 @@ function Main() {
 
       <nav className="tabbar">
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
+          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-label={t.name} aria-current={tab === t.id ? 'page' : undefined}>
             <Icon name={t.icon} size={22} />
             <span>{t.name}</span>
           </button>

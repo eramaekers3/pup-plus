@@ -22,6 +22,7 @@
         var t = JSON.parse(localStorage.getItem('pupplus.theme') || '{}');
         var dark = t.mode === 'dark' || (t.mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        if (t.look !== 'classic') document.documentElement.dataset.skin = t.look || 'mist';
         if (t.accent) document.documentElement.style.setProperty('--paw', t.accent);
       } catch (e) {}
     </script>
