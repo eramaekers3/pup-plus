@@ -117,13 +117,13 @@ export default function HomeView() {
             </button>
           )}
           {!off.water && (
-            <button className="q sm" style={span('water')} onClick={() => logWater()}>
+            <button className="q sm q-water" style={span('water')} onClick={() => logWater()}>
               <Icon name="water" size={24} />
               <span>Water</span>
             </button>
           )}
           {!off.photo && (
-            <button className="q sm" style={span('photo')} onClick={() => photoInput.current.click()}>
+            <button className="q sm q-photo" style={span('photo')} onClick={() => photoInput.current.click()}>
               <Icon name="camera" size={24} />
               <span>Photo</span>
             </button>

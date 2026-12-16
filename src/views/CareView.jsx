@@ -11,6 +11,9 @@ import VetRecords from '../components/VetRecords.jsx';
 
 const ICON = { flea: 'pill', heartworm: 'pill', nails: 'scissors', bath: 'bath', brush: 'brush', groomer: 'sparkle', custom: 'care' };
 
+/** How far through its cycle an item is, 0 to 1. Mist and Glow draw it. */
+const cycle = (it, st) => (st.daysLeft == null ? 0 : Math.max(0.03, Math.min(1, 1 - st.daysLeft / (it.everyDays || 30))));
+
 function dueText(st) {
   if (st.state === 'never') return 'Not logged yet';
   if (st.state === 'late') return `${-st.daysLeft} day${st.daysLeft === -1 ? '' : 's'} overdue`;
@@ -55,7 +58,7 @@ export default function CareView() {
             const doneToday = st.last && dayKey(st.last.at) === today;
             const s = it.type === 'brush' ? streak(it.id) : 0;
             return (
-              <li key={it.id} className={`care st-${doneToday ? 'done' : st.state}`}>
+              <li key={it.id} className={`care st-${doneToday ? 'done' : st.state}`} style={{ '--p': cycle(it, st) }}>
                 <button className="care-main" onClick={() => setSheet({ type: 'item', existing: it })}>
                   <span className="care-icon"><Icon name={ICON[it.type] || 'care'} size={20} /></span>
                   <span className="care-text">

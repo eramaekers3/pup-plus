@@ -3,8 +3,8 @@ import { Seg } from './ui.jsx';
 import { MODES, setTheme, useThemePrefs } from '../lib/theme.js';
 import { BACKDROPS, CORNERS, FONTS, LOOKS, SPACINGS, fontFor, loadAllFonts, lookById } from '../lib/looks.js';
 
-/** Picks the look itself, and light or dark. */
-export function LookPick({ matches, onMatch }) {
+/** Picks the look itself, and light or dark. `what` is what the look's own button brings back. */
+export function LookPick({ matches, onMatch, what = 'color and font' }) {
   const t = useThemePrefs();
   const look = lookById(t.look);
   return (
@@ -21,7 +21,7 @@ export function LookPick({ matches, onMatch }) {
       <Seg value={t.mode} options={MODES} onChange={(mode) => setTheme({ mode })} />
       {!matches && (
         <button className="link-btn" onClick={onMatch}>
-          Use {look.name}’s own color and font ({FONTS.find((f) => f.id === look.font).name})
+          Use {look.name}’s own {what} ({FONTS.find((f) => f.id === look.font).name})
         </button>
       )}
     </section>

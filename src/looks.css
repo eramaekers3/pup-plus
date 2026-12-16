@@ -208,7 +208,7 @@
 [data-skin][data-spacing='compact'] :is(.q-pee, .q-poop, .q-both) { min-height: 84px; }
 [data-skin][data-spacing='compact'] .q.sm { min-height: 62px; }
 [data-skin] :is(.q-meal, .q-walk.on) { background: var(--paw); border-color: transparent; }
-[data-skin] :is(.q-sleep:not(.on), .sleep-banner) > .icon { color: var(--sleep); }
+[data-skin] .sleep-banner > .icon { color: var(--sleep); }
 [data-skin] .ev-sleep .ev-icon { color: var(--sleep); }
 [data-skin] .q-sleep.on { box-shadow: none; }
 [data-skin] .walk-banner { border-radius: var(--ctl); border-width: 1px; }
@@ -240,3 +240,205 @@
 .swatch.any { position: relative; overflow: hidden; background: conic-gradient(#ff8f7a, #ffcf5c, #6fd39a, #7cc4ff, #bba9ff, #ff86b8, #ff8f7a); }
 .swatch.any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .cus-open { margin-top: 0; }
+
+/* =====================================================================
+   Each activity has its own color, used the same way on every page.
+   Mist fills things in: solid tiles, filling pills, stripes.
+   Glow lights things up: soft light behind cards, rings and round bars.
+   ===================================================================== */
+.skin-only { display: none; }
+[data-skin] .skin-only { display: inline-block; }
+[data-skin] { --k-pee: #ffd35c; --k-poop: #d8a076; --k-walk: #7fdca0; --k-sleep: #a9b4ff; --k-crate: #e8b98c; --k-water: #7cc4ff; --k-photo: #ff9ccb; --k-bad: #ff8f7a; --k-ink: #1d1a14; }
+[data-skin='mist'][data-theme='dark'] { --bg: #171c1c; --h1: #2c7350; --h2: #7a4a2c; --edge: rgba(255, 255, 255, 0.07); }
+[data-skin='glow'][data-theme='dark'] { --bg: #120f0d; --h1: color-mix(in srgb, var(--paw) 62%, #120f0d); --h2: #23486a; --edge: rgba(255, 255, 255, 0.06); }
+[data-skin] { --haze: 0.8; }
+[data-skin='mist'] body::before {
+  background:
+    radial-gradient(330px 320px at -4% 20%, var(--h1), transparent 100%),
+    radial-gradient(330px 360px at 108% 56%, var(--h2), transparent 100%);
+}
+
+/* ---------- Time since ---------- */
+[data-skin] .since { gap: 0; border-radius: var(--r); background: var(--card); box-shadow: var(--lift); border: 1px solid var(--edge); padding: 12px 0; }
+[data-skin] .since div { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0 8px 0 16px; }
+[data-skin] .since div + div { border-left: 1px solid var(--line); }
+[data-skin] .since b { font-size: calc(24px * var(--ds)); }
+[data-skin] .streak { background: color-mix(in srgb, var(--k-walk) 22%, transparent); }
+[data-skin] .streak.s-crate { background: color-mix(in srgb, var(--k-crate) 24%, transparent); }
+
+/* ---------- Quick buttons ---------- */
+[data-skin] .q { --k: var(--paw); min-width: 0; }
+[data-skin] .q-pee { --k: var(--k-pee); }
+[data-skin] .q-poop { --k: var(--k-poop); }
+[data-skin] .q-walk { --k: var(--k-walk); }
+[data-skin] .q-sleep { --k: var(--k-sleep); }
+[data-skin] .q-crate { --k: var(--k-crate); }
+[data-skin] .q-water { --k: var(--k-water); }
+[data-skin] .q-photo { --k: var(--k-photo); }
+[data-skin] .q-bad { --k: var(--k-bad); }
+/* Potty: three big tiles, label at the bottom left like a key. */
+[data-skin] :is(.q-pee, .q-poop, .q-both) { align-items: flex-start; justify-content: space-between; min-height: 100px; padding: 14px 15px 13px; font-size: 18px; letter-spacing: -0.02em; }
+[data-skin] :is(.q-pee, .q-poop, .q-both) > span:last-child { padding: 0; }
+[data-skin] .q .duo { gap: 0; }
+/* Meal, walk and sleep: a colored disc and its name. */
+[data-skin] :is(.q-meal, .q-walk, .q-sleep) { flex-direction: row; justify-content: flex-start; gap: 6px; min-height: 52px; padding: 0 2px 0 5px; border-radius: var(--pill); font-size: 14px; letter-spacing: -0.02em; }
+[data-skin] :is(.q-meal, .q-walk, .q-sleep) > .icon { box-sizing: border-box; width: 35px; height: 35px; padding: 7px; border-radius: 50%; background: var(--k); color: var(--k-ink); }
+[data-skin] :is(.q-meal, .q-walk, .q-sleep) > span:last-child { padding: 0; text-align: left; }
+[data-skin] .q-meal > .icon { color: var(--paw-ink); }
+[data-skin] :is(.q-meal, .q-walk.on, .q-sleep.on) { background: color-mix(in srgb, var(--k) 26%, var(--card)); color: var(--ink); border: 1px solid var(--k); }
+/* The rest: round buttons with the name under them. */
+[data-skin] .quick > .q.sm { min-height: 0; padding: 4px 0 0; gap: 6px; background: none; border: 0; border-radius: var(--ctl); box-shadow: none; font-size: 13px; font-weight: 500; }
+[data-skin] .q.sm > .icon { box-sizing: border-box; width: 54px; height: 54px; padding: 14px; border-radius: 50%; background: color-mix(in srgb, var(--k) 24%, var(--card)); color: color-mix(in srgb, var(--k) 88%, var(--ink)); }
+[data-skin][data-theme='light'] .q.sm > .icon { background: color-mix(in srgb, var(--k) 38%, #ffffff); color: color-mix(in srgb, var(--k) 40%, #15181c); }
+[data-skin='mist'] .q-pee { background: var(--k); }
+[data-skin='mist'] .q-poop { background: var(--k); }
+[data-skin='mist'] .q-both { background: linear-gradient(115deg, var(--k-pee) 35%, var(--k-poop) 75%); }
+[data-skin='mist'] :is(.q-pee, .q-poop, .q-both) { border: 0; color: var(--k-ink); }
+[data-skin='mist'] :is(.q-pee, .q-poop, .q-both) .icon { color: inherit !important; }
+[data-skin='glow'] .q-pee { background: radial-gradient(90% 95% at 12% 0%, color-mix(in srgb, var(--k) 62%, transparent), transparent 100%), var(--card); }
+[data-skin='glow'] .q-poop { background: radial-gradient(90% 95% at 12% 0%, color-mix(in srgb, var(--k) 62%, transparent), transparent 100%), var(--card); }
+[data-skin='glow'] .q-both { background: radial-gradient(80% 95% at 5% 0%, color-mix(in srgb, var(--k-pee) 62%, transparent), transparent 100%), radial-gradient(80% 95% at 100% 10%, color-mix(in srgb, var(--k-poop) 62%, transparent), transparent 100%), var(--card); }
+[data-skin='glow'] :is(.q-pee, .q-poop, .q-both) { font: var(--dw) calc(21px * var(--ds))/1.1 var(--display); }
+[data-skin='glow'] :is(.q-pee, .q-poop, .q-both) .icon { color: var(--ink) !important; }
+
+/* ---------- Meals today ---------- */
+[data-skin] .meal-chip { border-radius: var(--pill); padding-right: 17px; }
+[data-skin] .meal-chip.fed { background: color-mix(in srgb, var(--k-walk) 18%, var(--card)); }
+
+/* ---------- The day, as one timeline ---------- */
+[data-skin] .events { gap: 0; padding: 6px 4px 6px 12px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--card); box-shadow: var(--lift); }
+[data-skin] .events > li { position: relative; }
+[data-skin] .events > li:not(:last-child)::before { content: ''; position: absolute; left: 18px; top: 30px; bottom: -14px; width: 2px; background: var(--line); }
+[data-skin] .event-item { gap: 2px; }
+[data-skin] .event-line { gap: 0; }
+[data-skin] .event { --k: var(--paw); background: none; border: 0; padding: 8px 4px 8px 0; gap: 12px; }
+[data-skin][data-spacing='compact'] .event { padding-block: 5px; }
+[data-skin][data-spacing='roomy'] .event { padding-block: 12px; }
+[data-skin] .react-btn { width: 36px; background: none; border: 0; }
+[data-skin] .event-item > .reactions { margin-left: 50px; padding-bottom: 6px; }
+[data-skin] .ev-potty { --k: var(--k-pee); }
+[data-skin] .ev-walk, [data-skin] .ev-carelog { --k: var(--k-walk); }
+[data-skin] .ev-sleep { --k: var(--k-sleep); }
+[data-skin] .ev-crate { --k: var(--k-crate); }
+[data-skin] .ev-water { --k: var(--k-water); }
+[data-skin] :is(.ev-photo, .ev-first) { --k: var(--k-photo); }
+[data-skin] .event.bad { --k: var(--k-bad); }
+[data-skin] .ev-icon { position: relative; width: 38px; height: 38px; }
+[data-skin='mist'] .event .ev-icon { background: var(--k); color: var(--k-ink) !important; }
+[data-skin='mist'] .event .ev-icon .icon { color: inherit !important; }
+[data-skin='glow'] .event .ev-icon { background: color-mix(in srgb, var(--k) 26%, var(--bg)); box-shadow: 0 0 16px color-mix(in srgb, var(--k) 40%, transparent); color: color-mix(in srgb, var(--k) 82%, var(--ink)) !important; }
+[data-skin='glow'] .event .ev-icon .icon { color: inherit !important; }
+[data-skin='glow'][data-theme='light'] .event .ev-icon { color: color-mix(in srgb, var(--k) 42%, #15181c) !important; }
+
+/* ---------- Care ---------- */
+[data-skin] .care { --k: var(--k-walk); position: relative; }
+[data-skin] .care.st-soon { --k: var(--k-pee); }
+[data-skin] .care:is(.st-due, .st-late) { --k: var(--k-bad); }
+/* Mist: each row fills up as its day gets closer. */
+[data-skin='mist'] .care-main {
+  min-height: 68px; padding: 10px 66px 10px 12px; border-radius: min(34px, var(--pill));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 30%, transparent), color-mix(in srgb, var(--k) 62%, transparent)) left / calc(var(--p) * 100%) 100% no-repeat, var(--card);
+}
+[data-skin='mist'] .care-icon { width: 46px; height: 46px; background: var(--k) !important; color: var(--k-ink) !important; }
+[data-skin='mist'] .care .care-text small:first-of-type { color: var(--ink); font-weight: 500; }
+[data-skin='mist'] .care .done-btn { position: absolute; right: 9px; top: 50%; width: 50px; height: 50px; margin-top: -25px; border-radius: 50%; border: 0; background: var(--solid); color: var(--on-solid); }
+[data-skin='mist'] .care .done-btn.on { background: var(--good); color: var(--on-good); }
+/* Glow: two to a row, with a ring that fills. */
+[data-skin='glow'] .care-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp); }
+[data-skin='glow'] .care-main {
+  flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; min-height: 154px; padding: 14px; border-radius: var(--r); box-shadow: var(--lift);
+  background: radial-gradient(75% 65% at 14% 8%, color-mix(in srgb, var(--k) 34%, transparent), transparent 100%), var(--card);
+}
+[data-skin='glow'] .care-icon { position: relative; width: 58px; height: 58px; background: none !important; color: var(--ink) !important; }
+[data-skin='glow'] .care-icon::before {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(var(--k) calc(var(--p) * 1turn), var(--track) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+[data-skin='glow'] .care-text b { font: var(--dw) calc(20px * var(--ds))/1.15 var(--display); letter-spacing: -0.02em; margin-bottom: 3px; }
+[data-skin='glow'] .care .done-btn { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--raised); color: var(--ink); }
+[data-skin='glow'] .care .done-btn.on { background: var(--good); color: var(--on-good); }
+[data-skin] .weight-now b { font-size: calc(64px * var(--ds)); }
+
+/* ---------- Training ---------- */
+[data-skin] .focus-list > li { border: 0; border-radius: var(--r); padding: 14px; background: linear-gradient(110deg, color-mix(in srgb, var(--paw) 30%, transparent), color-mix(in srgb, var(--paw) 8%, transparent)), var(--card); }
+[data-skin] .focus-rank { width: 38px; height: 38px; font-size: calc(19px * var(--ds)); background: var(--solid); color: var(--on-solid); }
+[data-skin] .focus-pct { font-size: calc(26px * var(--ds)); color: var(--ink); }
+[data-skin] .focus-today { min-height: 40px; border-color: transparent; }
+[data-skin] .week-dots i { height: 10px; border-radius: 5px; }
+[data-skin] .week-dots i.on { background: var(--k-walk); }
+/* Mist: mastery as stripes, four levels end to end. */
+[data-skin='mist'] .cmd { border: 0; border-radius: var(--r); padding: 15px 16px 0; overflow: hidden; }
+[data-skin='mist'] .cmd-word b { font-size: calc(25px * var(--ds)); }
+[data-skin='mist'] :is(.cmd, .focus-list) .mastery { gap: 6px; margin: 2px -16px 0; padding: 0 4px; }
+[data-skin='mist'] .focus-list .mastery { margin: 4px 0 0; padding: 0; }
+[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar { height: 34px; border-radius: 0; background: none; position: relative; -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); }
+[data-skin='mist'] .focus-list .seg-bar { height: 22px; }
+[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar::before { content: ''; position: absolute; inset: 68% 0 0; background: var(--track); }
+[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar > span { position: relative; border-radius: 0; background: linear-gradient(var(--paw), color-mix(in srgb, var(--paw) 30%, transparent)); }
+[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar.done > span { background: linear-gradient(var(--k-walk), color-mix(in srgb, var(--k-walk) 30%, transparent)); }
+/* Glow: two to a row, each with a ring for how close he is. */
+[data-skin='glow'] .cmd-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp); }
+[data-skin='glow'] .cmd {
+  position: relative; height: 100%; min-height: 172px; padding: 92px 14px 14px; border-radius: var(--r); box-shadow: var(--lift);
+  background: radial-gradient(75% 60% at 16% 10%, color-mix(in srgb, var(--paw) 34%, transparent), transparent 100%), var(--card);
+}
+[data-skin='glow'] .cmd::before {
+  content: ''; position: absolute; left: 14px; top: 14px; width: 66px; height: 66px; border-radius: 50%; background: conic-gradient(var(--paw) calc(var(--p) * 1turn), var(--track) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
+}
+[data-skin='glow'] .cmd.mastered::before { background: var(--k-walk); }
+[data-skin='glow'] .cmd::after { counter-reset: pct var(--pct); content: counter(pct) '%'; position: absolute; left: 14px; top: 14px; width: 66px; line-height: 66px; text-align: center; font: var(--dw) calc(19px * var(--ds))/66px var(--display); }
+[data-skin='glow'] .cmd .mastery { display: none; }
+[data-skin='glow'] .cmd-top { flex-direction: column; gap: 6px; }
+[data-skin='glow'] .cmd-word b { font-size: calc(25px * var(--ds)); }
+[data-skin='glow'] .cmd-level { text-align: left; }
+[data-skin='glow'] .cmd-level :is(b, small) { display: inline; font-size: 13px; }
+[data-skin='glow'] .cmd-level small::before { content: ' · '; }
+[data-skin] .social-item { border: 0; }
+[data-skin] .social-item.done { background: color-mix(in srgb, var(--k-walk) 24%, var(--card)); }
+[data-skin] .social-item.worry { background: color-mix(in srgb, var(--k-bad) 24%, var(--card)); }
+[data-skin] .note-card { border: 0; border-radius: var(--r); padding: 13px 15px; background: linear-gradient(90deg, var(--k-bad) 5px, transparent 5px), var(--card); }
+[data-skin] .note-card.good { background: linear-gradient(90deg, var(--k-walk) 5px, transparent 5px), var(--card); }
+
+/* ---------- Patterns ---------- */
+[data-skin] .stats-view { flex-direction: row; flex-wrap: wrap; align-items: stretch; }
+[data-skin] .stats-view p:last-child { margin-bottom: 0; }
+[data-skin] .stats-view > * { flex: 1 1 100%; }
+[data-skin] .stats-view > .mini { flex: 1 1 calc(50% - var(--sp)); display: flex; flex-direction: column; padding: 14px; }
+[data-skin] .mini .card-head { flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 10px; }
+[data-skin] .mini .card-head h2 { font: 500 14px/1.2 var(--body); letter-spacing: 0; color: var(--muted); }
+[data-skin] .mini .card-head .pill { padding: 0; background: none; border-radius: 0; font: var(--dw) calc(28px * var(--ds))/1 var(--display); letter-spacing: -0.03em; }
+[data-skin] .mini .bars { height: 78px !important; padding-top: 4px; gap: 2px; margin-top: auto; }
+[data-skin] .mini .bar-fill em { display: none; }
+[data-skin] .mini > p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.35; }
+[data-skin] .bars { --k: var(--paw); }
+[data-skin] .bars.potty { --k: var(--k-pee); }
+[data-skin] .bars:is(.acc, .whine) { --k: var(--k-bad); }
+[data-skin] .bars.signal { --k: var(--k-water); }
+[data-skin] .bars.walks { --k: var(--k-walk); }
+[data-skin] .bars.crates { --k: var(--k-crate); }
+[data-skin] .bars.sleep { --k: var(--k-sleep); }
+[data-skin][data-theme='light'] .bars.potty { --k: #f0b92a; }
+[data-skin='mist'] .bars .bar-fill { border-radius: 3px 3px 0 0; background: linear-gradient(var(--k), color-mix(in srgb, var(--k) 22%, transparent)); }
+[data-skin='mist'] .bars .bar:not(.hi) .bar-fill { opacity: 0.85; }
+[data-skin='glow'] .bars { gap: 4px; }
+[data-skin='glow'] .bars .bar { position: relative; }
+[data-skin='glow'] .bars .bar-fill { min-height: 6px; border-radius: 99px; background: color-mix(in srgb, var(--k) 78%, transparent); box-shadow: 0 0 14px color-mix(in srgb, var(--k) 45%, transparent); }
+[data-skin='glow'] .bars .bar.hi .bar-fill { background: var(--k); }
+[data-skin] .facts { gap: 0; margin-top: 16px; }
+[data-skin] .facts div { background: none; border-radius: 0; padding: 0 8px 0 14px; }
+[data-skin] .facts div:first-child { padding-left: 0; }
+[data-skin] .facts div + div { border-left: 1px solid var(--line); }
+[data-skin] .facts b { font-size: calc(24px * var(--ds)); }
+
+/* ---------- Memories ---------- */
+[data-skin] .photo-feed { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--sp) * 0.75); }
+[data-skin] .feed-photo { border: 0; }
+[data-skin] .feed-photo:first-child { grid-column: span 2; }
+[data-skin] .feed-photo:not(:first-child) .feed-img { aspect-ratio: 1 !important; }
+[data-skin] .feed-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 12px; color: #ffffff; background: linear-gradient(transparent, rgba(8, 10, 12, 0.78)); }
+[data-skin] .feed-cap b { font: var(--dw) calc(20px * var(--ds))/1.15 var(--display); letter-spacing: -0.02em; }
+[data-skin] .feed-cap small { color: rgba(255, 255, 255, 0.85); }
+[data-skin] .feed-photo:not(:first-child) .feed-cap b { font-size: calc(16px * var(--ds)); }
+[data-skin] .badge { border: 0; }
+[data-skin] .badge.earned { background: radial-gradient(80% 70% at 50% 20%, color-mix(in srgb, var(--paw) 40%, transparent), transparent 100%), var(--card); }

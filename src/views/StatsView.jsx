@@ -129,7 +129,7 @@ export default function StatsView() {
   const notesByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: N.filter((n) => dayKey(n.at) === k).length }));
 
   return (
-    <div className="view">
+    <div className="view stats-view">
       <header className="view-head">
         <h1>Patterns</h1>
       </header>
@@ -137,7 +137,7 @@ export default function StatsView() {
 
       <section className="card">
         <div className="card-head"><h2>When he needs to go</h2></div>
-        <Bars values={hours} highlight={peak} />
+        <Bars tone="potty" values={hours} highlight={peak} />
         <div className="facts">
           <div><b>{(P.length / range).toFixed(1)}</b><small>trips a day</small></div>
           <div><b>{gap ? dur(gap) : '—'}</b><small>usual gap</small></div>
@@ -145,40 +145,40 @@ export default function StatsView() {
         </div>
       </section>
 
-      <section className="card">
-        <div className="card-head"><h2>Potty trips</h2></div>
-        <Bars values={tripsByDay} labelEvery={1} />
+      <section className="card mini">
+        <div className="card-head"><h2>Potty trips</h2><span className="pill skin-only">{(P.length / range).toFixed(1)} a day</span></div>
+        <Bars tone="potty" values={tripsByDay} labelEvery={1} />
       </section>
 
       {accTotal > 0 && (
-        <section className="card">
+        <section className="card mini">
           <div className="card-head">
             <h2>Accidents inside</h2>
             <span className="pill">{accTotal}</span>
           </div>
-          <Bars values={accByDay} />
+          <Bars tone="acc" values={accByDay} />
           <p className="muted small">{Math.round((accTotal / P.length) * 100)}% of potty trips were inside.</p>
         </section>
       )}
 
-      <section className="card">
+      <section className="card mini">
         <div className="card-head">
           <h2>Signaling</h2>
           <span className="pill">{sigAll}%</span>
         </div>
-        <Bars values={sigByDay} unit="%" />
+        <Bars tone="signal" values={sigByDay} unit="%" />
         <p className="muted small">
           Share of trips where he asked to go out.
           {sigEarly != null && sigLate != null ? ` ${sigLate >= sigEarly ? 'Up' : 'Down'} from ${sigEarly}% to ${sigLate}% over this range.` : ''}
         </p>
       </section>
 
-      <section className="card">
+      <section className="card mini">
         <div className="card-head">
           <h2>Walks</h2>
           <span className="pill">{dur(walkTotal)}</span>
         </div>
-        <Bars values={walkByDay} />
+        <Bars tone="walks" values={walkByDay} />
         <p className="muted small">{W.length} walks · {W.length ? dur(walkTotal / W.length) : '0 min'} average</p>
       </section>
 
@@ -188,7 +188,7 @@ export default function StatsView() {
             <h2>Crate</h2>
             <span className="pill">{(C.length / range).toFixed(1)} a day</span>
           </div>
-          <Bars values={crateByDay} />
+          <Bars tone="crates" values={crateByDay} />
           <div className="facts">
             <div><b>{pct(C, (c) => c.ease === 'easy')}%</b><small>went right in</small></div>
             <div><b>{pct(C, (c) => !c.whine)}%</b><small>no whining</small></div>
@@ -246,9 +246,9 @@ export default function StatsView() {
       )}
 
       {N.length > 0 && (
-        <section className="card">
-          <div className="card-head"><h2>Rough moments</h2></div>
-          <Bars values={notesByDay} />
+        <section className="card mini">
+          <div className="card-head"><h2>Rough moments</h2><span className="pill skin-only">{N.length}</span></div>
+          <Bars tone="acc" values={notesByDay} />
         </section>
       )}
 

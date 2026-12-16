@@ -58,7 +58,7 @@ export default function TrainingView() {
         <ul className="cmd-list">
           {list.map(({ c, m, f }) => (
             <li key={c.id}>
-              <button className={`cmd${m.level >= 4 ? ' mastered' : ''}${f ? ' focused' : ''}`} onClick={() => setSheet({ type: 'command', existing: c })}>
+              <button className={`cmd${m.level >= 4 ? ' mastered' : ''}${f ? ' focused' : ''}`} style={{ '--p': m.overall, '--pct': Math.round(m.overall * 100) }} onClick={() => setSheet({ type: 'command', existing: c })}>
                 <div className="cmd-top">
                   <span className="cmd-word">
                     <b>
