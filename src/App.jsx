@@ -7,6 +7,7 @@ import PhotosView, { Thumb } from './views/PhotosView.jsx';
 import TrainingView from './views/TrainingView.jsx';
 import StatsView from './views/StatsView.jsx';
 import { AuthScreen, SetupScreen } from './views/Onboarding.jsx';
+import { scrollToTop } from './lib/scroller.js';
 import { useSession, useAuthListener } from './session.js';
 import { useRecord, useSyncStatus, useVersion } from './store.js';
 import { checkBadges } from './streaks.js';
@@ -60,7 +61,7 @@ function Main() {
     return () => window.removeEventListener('hashchange', on);
   }, []);
   const go = (id) => {
-    if (id === tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (id === tab) scrollToTop(true);
     location.hash = id;
     setTab(id);
   };
@@ -70,6 +71,8 @@ function Main() {
   return (
     <div className="app">
       <div className="clock-shade" aria-hidden="true" />
+      <div className="scroller">
+      <div className="app-col">
       <header className="topbar">
         <button className="pup-id" onClick={() => setSettings(true)}>
           <span className="avatar">{p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <PawMark size={26} />}</span>
@@ -89,6 +92,8 @@ function Main() {
       <main className="main" key={tab}>
         <View />
       </main>
+      </div>
+      </div>
 
       <nav className="tabbar">
         {TABS.map((t) => (

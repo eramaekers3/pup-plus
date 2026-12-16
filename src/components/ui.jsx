@@ -68,6 +68,9 @@ export function Icon({ name, size = 20 }) {
 }
 
 /* ---------- Bottom sheet ---------- */
+// How many sheets are open; the page stays held until the last one closes.
+let openSheets = 0;
+
 export function Sheet({ title, onClose, children, actions }) {
   const [leaving, setLeaving] = useState(false);
   const close = () => {
@@ -76,12 +79,13 @@ export function Sheet({ title, onClose, children, actions }) {
   };
   const ref = useRef(null);
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const page = document.querySelector('.scroller');
+    openSheets++;
+    if (page) page.style.overflowY = 'hidden';
     const esc = (e) => e.key === 'Escape' && close();
     window.addEventListener('keydown', esc);
     return () => {
-      document.body.style.overflow = prev;
+      if (--openSheets === 0 && page) page.style.overflowY = '';
       window.removeEventListener('keydown', esc);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

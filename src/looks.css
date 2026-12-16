@@ -129,7 +129,7 @@
     radial-gradient(290px 210px at 50% 30%, var(--h1), transparent 100%),
     radial-gradient(220px 210px at 106% 23%, var(--h2), transparent 100%);
 }
-[data-skin] .app { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+[data-skin] .app-col { padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
 [data-skin] .view { gap: var(--sp); }
 [data-skin] .topbar { background: none; }
 [data-skin] .topbar::before {
