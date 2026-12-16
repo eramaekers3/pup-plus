@@ -238,45 +238,47 @@
 .pr-ic { color: var(--k); }
 .pr-both .icon:last-child { color: var(--k-poop); }
 [data-skin][data-theme='light'] .pr-ic, [data-skin][data-theme='light'] .pr-both .icon { color: color-mix(in srgb, var(--k) 78%, #4a3000); }
-/* Today's pee and poop times, each on its own line. */
-.pt { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.pt-pee { --k: var(--k-pee); }
-.pt-poop { --k: var(--k-poop); }
-.pt-name { flex: none; display: flex; align-items: center; gap: 8px; width: 70px; font-size: 14.5px; font-weight: 600; }
-.pt-name i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--k); color: var(--k-ink); }
-.pt ul { flex: 1; display: flex; gap: 5px; min-width: 0; margin: 0 calc(var(--pad) * -1) 0 0; padding: 0 var(--pad) 0 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
-.pt ul::-webkit-scrollbar { display: none; }
-.pt li { flex: none; padding: 4px 8px; border-radius: var(--pill); background: color-mix(in srgb, var(--k) 20%, transparent); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.pt li:first-child:not(.none) { background: var(--k); color: var(--k-ink); font-weight: 600; }
-.pt li.inside { background: var(--k-bad) !important; color: var(--k-ink); }
-.pt li.none { padding-inline: 0; background: none; color: var(--muted); }
 /* Mist: big numbers, then a line for each across the day. */
 [data-skin] .hero-fill { padding: 16px var(--pad) var(--pad); }
-.hf-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
-.hf-big { margin-top: 8px; font: var(--dw) calc(68px * var(--ds))/0.95 var(--display); letter-spacing: -0.06em; white-space: nowrap; }
+.hf-top { font-size: 14px; color: var(--muted); }
+.hf-big { margin-top: 8px; font: var(--dw) calc(72px * var(--ds))/0.95 var(--display); letter-spacing: -0.06em; white-space: nowrap; }
 .hf-big.long { font-size: calc(42px * var(--ds)); line-height: 1.1; }
-.hf-when { margin-top: 5px; font-size: 17px; font-weight: 600; }
-.hf-lanes { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 14px; }
-.lane { position: relative; height: 20px; margin-top: 7px; border-radius: 6px; background: var(--track); }
-.lane i { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: var(--k); box-shadow: 0 0 0 2px var(--bg); }
-.ln-pee { --k: var(--k-pee); }
-.ln-poop { --k: var(--k-poop); }
-.lane .inside { background: var(--k-bad); }
-.lane b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
-.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: -7px; font-size: 12px; color: var(--muted); }
+.hf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+.hf-when { display: grid; gap: 1px; min-width: 0; }
+.hf-when b { font-size: 16px; font-weight: 600; }
+.hf-when span { font-size: 13px; color: var(--muted); }
+/* The second number: his last poop. */
+.poop-since { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; }
+.poop-since i, .trip i { display: grid; place-items: center; border-radius: 50%; color: var(--k-ink); }
+.poop-since i { grid-row: span 2; width: 34px; height: 34px; background: var(--k-poop); }
+.poop-since b { font: var(--dw) calc(25px * var(--ds))/1 var(--display); letter-spacing: -0.035em; white-space: nowrap; }
+.poop-since span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+/* One line for the day. Each trip is its icon; pee and poop together are stacked. */
+.lane { position: relative; height: 48px; margin: 16px 4px 0; }
+.lane::before, .lane u { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--track); }
+.lane u { right: auto; }
+.lane > b { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.trip { z-index: 1; position: absolute; top: 50%; display: flex; flex-direction: column; transform: translate(-50%, -50%); }
+.trip i { width: 24px; height: 24px; border: 2px solid var(--bg); background: var(--k-pee); }
+.trip i + i { margin-top: -2px; }
+.trip .t-poop { background: var(--k-poop); }
+.trip.inside i { background: var(--k-bad); }
+.trip .icon { stroke-width: 2.3; }
+.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 3px 4px 14px; font-size: 12px; color: var(--muted); }
 [data-skin][data-theme='light'] { --k-pee: #f5bd2e; --k-poop: #b27a4e; }
 [data-skin] body:has(.hero-dial)::before { opacity: calc(var(--haze) * 0.45); }
 /* Glow: the day as a dial, pee on the outer ring and poop on the inner one. */
 .hero-dial { display: flex; flex-direction: column; align-items: center; gap: var(--sp); }
 .hero-dial > * { align-self: stretch; }
-.hd-face { position: relative; align-self: center; width: min(100%, 296px); }
+.hd-face { position: relative; align-self: center; width: min(100%, 316px); margin-top: 4px; }
 .dial { display: block; width: 100%; overflow: visible; }
-.dl-track { fill: none; stroke: var(--track); stroke-width: 18; }
-.dl-past { fill: none; stroke: var(--track); stroke-width: 18; }
-.dl-dot { stroke: var(--bg); stroke-width: 3; }
-.dd-pee { fill: var(--k-pee); }
-.dd-poop { fill: var(--k-poop); }
-.dl-dot.inside { fill: var(--k-bad); }
+.dl-track { fill: none; stroke: var(--track); stroke-width: 10; }
+.dl-past { fill: none; stroke: var(--track); stroke-width: 10; }
+.dl-mark circle { fill: var(--k-pee); stroke: var(--bg); stroke-width: 2.5; }
+.dl-mark.t-poop circle { fill: var(--k-poop); }
+.dl-mark.inside circle { fill: var(--k-bad); }
+.dl-mark .icon { color: var(--k-ink); stroke-width: 2.2; }
+.dl-mark .icon circle { fill: none; stroke: currentColor; }
 .dl-now { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
 .dl-next { fill: none; stroke: var(--ink); stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 0.5 7; stroke-linecap: round; }
 .dl-h { fill: var(--muted); font: 500 11.5px var(--body); text-anchor: middle; }
@@ -284,7 +286,10 @@
 .hd-text > span:first-child, .hd-text small { color: var(--muted); font-size: 12px; font-weight: 500; }
 .hd-text b { font: var(--dw) calc(41px * var(--ds))/1 var(--display); letter-spacing: -0.04em; white-space: nowrap; }
 .hd-text b.long { font-size: calc(25px * var(--ds)); }
-[data-skin] .pt-box { display: flex; flex-direction: column; gap: 9px; padding-block: 12px; }
+[data-skin] .hd-text .poop-since { margin-top: 9px; grid-template-columns: auto auto; text-align: left; }
+.hd-text .poop-since i { width: 28px; height: 28px; }
+.hd-text .poop-since b { font-size: calc(19px * var(--ds)); }
+.hd-text .poop-since span { font-size: 11.5px; font-weight: 500; }
 [data-skin='glow'] .potty-row button { border: 1px solid var(--edge); background: var(--card); box-shadow: var(--lift); }
 
 /* ---------- Today: meals, walk and sleep ---------- */
