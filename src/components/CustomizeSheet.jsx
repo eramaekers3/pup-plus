@@ -1,7 +1,7 @@
 import { Sheet } from './ui.jsx';
 import SortableList from './SortableList.jsx';
 import { FontPick, LookPick, ShapePick, Switch } from './LookOptions.jsx';
-import { ACCENTS, setTheme, useThemePrefs } from '../lib/theme.js';
+import { ACCENTS, setTheme, useSkin, useThemePrefs } from '../lib/theme.js';
 import { fontFor, lookById } from '../lib/looks.js';
 import { BUTTONS, orderedParts } from '../lib/homeLayout.js';
 import { pupName } from '../session.js';
@@ -10,6 +10,7 @@ import { pupName } from '../session.js';
 export default function CustomizeSheet({ onClose }) {
   const t = useThemePrefs();
   const look = lookById(t.look);
+  const skin = useSkin();
   const isPreset = ACCENTS.some((a) => a.hex === t.accent);
   const hidden = t.hidden || {};
   const off = t.buttonsOff || {};
@@ -41,7 +42,7 @@ export default function CustomizeSheet({ onClose }) {
       <section className="set-group">
         <h3>Today page</h3>
         <p className="muted small">Drag to reorder, or turn off what you don’t use. Nothing you’ve logged is deleted.</p>
-        <SortableList items={orderedParts(t.order)} onReorder={(list) => setTheme({ order: list.map((x) => x.id) })} className="arrange-list" rowClass={() => 'cus-row'}>
+        <SortableList items={orderedParts(t.order, skin)} onReorder={(list) => setTheme({ order: list.map((x) => x.id) })} className="arrange-list" rowClass={() => 'cus-row'}>
           {(p, grip) => (
             <>
               <span className={hidden[p.id] ? 'off' : ''}>{p.title}</span>

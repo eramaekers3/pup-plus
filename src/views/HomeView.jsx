@@ -10,7 +10,8 @@ import {
   logPotty, logMeal, logWater, crateLabel, whineLabel, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
   typicalGap, behaviorName,
 } from '../model.js';
-import TodayHero from '../components/TodayHero.jsx';
+import TodayHero, { PottyButtons } from '../components/TodayHero.jsx';
+import HomeTiles from '../components/HomeTiles.jsx';
 import { useSkin, useThemePrefs } from '../lib/theme.js';
 import { buttonSpan, orderedParts } from '../lib/homeLayout.js';
 import { dayKey, addDays, dayLabel, clock, ago, hhmmLabel, dur, toMin } from '../lib/dates.js';
@@ -42,36 +43,67 @@ export default function HomeView() {
   const events = eventsOn(day);
   const isToday = day === dayKey();
 
+  const mealState = (m) => {
+    const fed = fedToday.find((f) => f.mealId === m.id);
+    return { m, fed, late: !fed && toMin(m.time) < new Date(now).getHours() * 60 + new Date(now).getMinutes() };
+  };
   const since = (r, key = 'at') => (r ? ago(now - new Date(r[key]).getTime(), true) : '—');
   const nextPotty = lastPotty && gap ? new Date(new Date(lastPotty.at).getTime() + gap * 60000) : null;
 
-  const hint = (!skin || hidden.since) && (gap || nextPotty) && (
+  const hint = (gap || nextPotty) && (
     <p className="hint-line">
       <Icon name="clock" size={16} /> Usually goes every {dur(gap)}
       {nextPotty && nextPotty > now - 60 * 60000 ? <> · next around <b>{clock(nextPotty.toISOString())}</b></> : null}
     </p>
   );
-  const tiles = (
+  const took = (r) => ago(now - new Date(r.start).getTime());
+  const tiles = skin && (
     <>
-      <div><small>Meal</small><b>{since(lastMeal)}</b></div>
-      <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
-      <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
+      {hidden.since && <PottyButtons off={off} onLog={logPotty} />}
+      <HomeTiles
+        off={off}
+        meals={{
+          since: lastMeal ? `${since(lastMeal)} ago` : 'None yet',
+          plan: hidden.meals ? plan.filter((m) => next && m.id === next.id).map(mealState) : plan.map(mealState),
+          nextId: next && next.id,
+          onLog: (mealId) => logMeal(mealId ? { mealId } : {}),
+          onOpen: (r) => setSheet({ type: 'event', ev: { kind: 'meal', r } }),
+        }}
+        walk={
+          walk
+            ? { on: true, icon: 'stop', label: 'On a walk', value: took(walk), sub: `Tap to end · ${nameOf(walk.by)}`, onTap: () => endWalk(walk) }
+            : { icon: 'walk', label: 'Walk', value: lastWalk ? `${since(lastWalk, 'end')} ago` : 'None yet', sub: 'Tap to start', onTap: startWalk }
+        }
+        sleep={
+          nap
+            ? { on: true, icon: 'sunrise', label: 'Asleep', value: took(nap), sub: 'Tap when he’s up', onTap: () => endSleep(nap) }
+            : { icon: 'moon', label: lastSleep ? 'Awake' : 'Sleep', value: lastSleep ? since(lastSleep, 'end') : 'None yet', sub: 'Tap when he sleeps', onTap: () => startSleep() }
+        }
+        small={[
+          { id: 'crate', name: 'Crate', icon: 'crate', onTap: () => setSheet({ type: 'crate' }) },
+          { id: 'water', name: 'Water', icon: 'water', onTap: () => logWater() },
+          { id: 'photo', name: 'Photo', icon: 'camera', onTap: () => photoInput.current.click() },
+          { id: 'bad', name: 'Bad', icon: 'alert', onTap: () => setSheet({ type: 'bad' }) },
+        ].filter((b) => !off[b.id])}
+      />
     </>
   );
   // The Today page's parts. Their order, and which ones show, is up to each person.
   const parts = {
     since: skin ? (
       <TodayHero skin={skin} now={now} last={lastPotty} gap={gap} next={nextPotty}>
-        <div className="since">{tiles}</div>
+        {!hidden.buttons && <PottyButtons off={off} onLog={logPotty} />}
       </TodayHero>
     ) : (
       <div className="since four">
         <div><small>Potty</small><b>{since(lastPotty)}</b></div>
-        {tiles}
+        <div><small>Meal</small><b>{since(lastMeal)}</b></div>
+        <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
+        <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>
       </div>
     ),
     streaks: <Streaks />,
-    buttons: (
+    buttons: tiles || (
       <>
         <section className="quick">
           {!off.pee && (
@@ -138,7 +170,8 @@ export default function HomeView() {
         {hint}
       </>
     ),
-    meals: plan.length > 0 && (
+    // Mist and Glow show the meals on the meal tile, unless that's turned off.
+    meals: plan.length > 0 && (!skin || hidden.buttons || off.meal) && (
       <section className="meals-today">
         {plan.map((m) => {
           const fed = fedToday.find((f) => f.mealId === m.id);
@@ -190,7 +223,7 @@ export default function HomeView() {
 
   return (
     <div className="view">
-      {walk && (
+      {walk && !(skin && !hidden.buttons && !off.walk) && (
         <div className="walk-banner">
           <span className="pulse" />
           <div>
@@ -203,7 +236,7 @@ export default function HomeView() {
         </div>
       )}
 
-      {nap && (
+      {nap && !(skin && !hidden.buttons && !off.sleep) && (
         <div className="walk-banner sleep-banner">
           <Icon name="moon" size={20} />
           <div>
@@ -216,7 +249,7 @@ export default function HomeView() {
         </div>
       )}
 
-      {orderedParts(prefs.order)
+      {orderedParts(prefs.order, skin)
         .filter((p) => !hidden[p.id])
         .map((p) => <Fragment key={p.id}>{parts[p.id]}</Fragment>)}
       <input
@@ -379,13 +412,26 @@ function EventRow({ ev, onOpen }) {
 }
 
 function Streaks() {
+  const skin = useSkin();
   useKind('crate');
   const acc = accidentStreak();
   const crate = crateStreak();
   const pills = [];
-  if (acc.current >= 1) pills.push({ k: 'acc', e: acc.current >= 7 ? '🔥' : '🌱', t: `${acc.current} day${acc.current === 1 ? '' : 's'} accident-free`, best: acc.best > acc.current ? acc.best : 0 });
-  if (crate.current >= 2) pills.push({ k: 'crate', e: '📦', t: `${crate.current} easy crates in a row`, best: crate.best > crate.current ? crate.best : 0 });
+  if (acc.current >= 1) pills.push({ k: 'acc', n: acc.current, what: `day${acc.current === 1 ? '' : 's'} accident-free`, e: acc.current >= 7 ? '🔥' : '🌱', t: `${acc.current} day${acc.current === 1 ? '' : 's'} accident-free`, best: acc.best > acc.current ? acc.best : 0 });
+  if (crate.current >= 2) pills.push({ k: 'crate', n: crate.current, what: 'easy crates in a row', e: '📦', t: `${crate.current} easy crates in a row`, best: crate.best > crate.current ? crate.best : 0 });
   if (!pills.length) return null;
+  if (skin)
+    return (
+      <div className="streak-tiles">
+        {pills.map((p) => (
+          <div key={p.k} className={`s-${p.k}`}>
+            <b>{p.n}</b>
+            <span>{p.what}</span>
+            {p.best ? <small>best {p.best}</small> : <small>your best yet</small>}
+          </div>
+        ))}
+      </div>
+    );
   return (
     <div className="streaks">
       {pills.map((p) => (

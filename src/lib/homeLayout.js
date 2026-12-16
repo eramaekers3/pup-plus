@@ -1,7 +1,7 @@
 // What's on the Today page, in its default order, and the quick buttons. Each person arranges their own
 // (Settings → Customize); it's saved with their theme.
 export const HOME_PARTS = [
-  { id: 'since', title: 'Time since' },
+  { id: 'since', title: 'Last potty' },
   { id: 'streaks', title: 'Streaks' },
   { id: 'buttons', title: 'Quick buttons' },
   { id: 'meals', title: 'Meals' },
@@ -21,11 +21,15 @@ export const BUTTONS = [
   { id: 'bad', title: 'Bad', row: 2 },
 ];
 
+// Mist and Glow put the buttons right under the last potty.
+const SKIN_PARTS = ['since', 'buttons', 'streaks', 'meals', 'feed'].map((id) => HOME_PARTS.find((p) => p.id === id));
+
 /** Parts in your order; any added to the app later go where they'd be by default. */
-export function orderedParts(order) {
-  if (!order || !order.length) return HOME_PARTS;
+export function orderedParts(order, skin) {
+  const base = skin ? SKIN_PARTS : HOME_PARTS;
+  if (!order || !order.length) return base;
   const out = HOME_PARTS.filter((p) => order.includes(p.id)).sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
-  HOME_PARTS.forEach((p, i) => !order.includes(p.id) && out.splice(i, 0, p));
+  base.forEach((p, i) => !order.includes(p.id) && out.splice(i, 0, p));
   return out;
 }
 

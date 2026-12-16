@@ -20,4 +20,5 @@ Env (Vercel): `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VAPID_PUBLI
 - `src/styles.css` is the whole app and is what Classic uses. `src/looks.css` sits on top for Mist and Glow and only applies
   when `<html>` has `data-skin`. Colors there are variables per look and per light/dark.
 - `src/lib/looks.js` lists the choices and puts them on the page; `src/lib/theme.js` saves them (on the phone and on that person's account).
-- `src/lib/homeLayout.js` lists the Today page's parts and quick buttons. `src/components/TodayHero.jsx` is the "time since potty" card in Mist and Glow.
+- `src/lib/homeLayout.js` lists the Today page's parts and quick buttons. In Mist and Glow the top of Today is
+  `src/components/TodayHero.jsx` (last potty and its buttons) and `src/components/HomeTiles.jsx` (meals, walk, sleep and the round buttons).
