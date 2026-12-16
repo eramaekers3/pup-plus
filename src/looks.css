@@ -209,7 +209,7 @@
    ===================================================================== */
 .skin-only { display: none; }
 [data-skin] .skin-only { display: inline-block; }
-[data-skin] { --k-pee: #ffd35c; --k-poop: #d8a076; --k-walk: #7fdca0; --k-sleep: #a9b4ff; --k-crate: #e8b98c; --k-water: #7cc4ff; --k-photo: #ff9ccb; --k-bad: #ff8f7a; --k-ink: #1d1a14; }
+[data-skin] { --k-pee: #ffd35c; --k-poop: #c98150; --k-walk: #7fdca0; --k-sleep: #a9b4ff; --k-crate: #e8b98c; --k-water: #7cc4ff; --k-photo: #ff9ccb; --k-bad: #ff8f7a; --k-ink: #1d1a14; }
 [data-skin='mist'][data-theme='dark'] { --bg: #171c1c; --h1: #2c7350; --h2: #7a4a2c; --edge: rgba(255, 255, 255, 0.07); }
 [data-skin='glow'][data-theme='dark'] { --bg: #120f0d; --h1: color-mix(in srgb, var(--paw) 62%, #120f0d); --h2: #23486a; --edge: rgba(255, 255, 255, 0.06); }
 [data-skin] { --haze: 0.8; }
@@ -249,36 +249,32 @@
 .hf-when span { font-size: 13px; color: var(--muted); }
 /* The second number: his last poop. */
 .poop-since { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; }
-.poop-since i, .trip i { display: grid; place-items: center; border-radius: 50%; color: var(--k-ink); }
+.poop-since i { display: grid; place-items: center; border-radius: 50%; color: var(--k-ink); }
 .poop-since i { grid-row: span 2; width: 34px; height: 34px; background: var(--k-poop); }
 .poop-since b { font: var(--dw) calc(25px * var(--ds))/1 var(--display); letter-spacing: -0.035em; white-space: nowrap; }
 .poop-since span { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
-/* One line for the day. Each trip is its icon; pee and poop together are stacked. */
-.lane { position: relative; height: 48px; margin: 16px 4px 0; }
-.lane::before, .lane u { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--track); }
-.lane u { right: auto; }
-.lane > b { position: absolute; top: 5px; bottom: 5px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
-.trip { z-index: 1; position: absolute; top: 50%; display: flex; flex-direction: column; transform: translate(-50%, -50%); }
-.trip i { width: 24px; height: 24px; border: 2px solid var(--bg); background: var(--k-pee); }
-.trip i + i { margin-top: -2px; }
+/* One line for the day, with a mark for each trip: yellow for pee, brown for poop, both side by side. */
+.lane { position: relative; height: 40px; margin: 18px 0 0; border-radius: 8px; background: var(--track); }
+.lane u { position: absolute; inset: 0 auto 0 0; border-radius: 8px 0 0 8px; background: var(--track); }
+.lane > b { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.lane > b::before { content: ''; position: absolute; left: -3px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+.trip { position: absolute; top: 0; bottom: 0; display: flex; gap: 2px; transform: translateX(-50%); }
+.trip i { width: 5px; border-radius: 3px; background: var(--k-pee); }
 .trip .t-poop { background: var(--k-poop); }
 .trip.inside i { background: var(--k-bad); }
-.trip .icon { stroke-width: 2.3; }
-.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 3px 4px 14px; font-size: 12px; color: var(--muted); }
-[data-skin][data-theme='light'] { --k-pee: #f5bd2e; --k-poop: #b27a4e; }
+.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin: 7px 0 14px; font-size: 12px; color: var(--muted); }
+[data-skin][data-theme='light'] { --k-pee: #f5bd2e; --k-poop: #9c6238; }
 [data-skin] body:has(.hero-dial)::before { opacity: calc(var(--haze) * 0.45); }
 /* Glow: the day as a dial, pee on the outer ring and poop on the inner one. */
 .hero-dial { display: flex; flex-direction: column; align-items: center; gap: var(--sp); }
 .hero-dial > * { align-self: stretch; }
 .hd-face { position: relative; align-self: center; width: min(100%, 316px); margin-top: 4px; }
 .dial { display: block; width: 100%; overflow: visible; }
-.dl-track { fill: none; stroke: var(--track); stroke-width: 10; }
-.dl-past { fill: none; stroke: var(--track); stroke-width: 10; }
-.dl-mark circle { fill: var(--k-pee); stroke: var(--bg); stroke-width: 2.5; }
-.dl-mark.t-poop circle { fill: var(--k-poop); }
-.dl-mark.inside circle { fill: var(--k-bad); }
-.dl-mark .icon { color: var(--k-ink); stroke-width: 2.2; }
-.dl-mark .icon circle { fill: none; stroke: currentColor; }
+.dl-track { fill: none; stroke: var(--track); stroke-width: 22; }
+.dl-past { fill: none; stroke: var(--track); stroke-width: 22; }
+.dl-mark { stroke: var(--k-pee); stroke-width: 5; stroke-linecap: round; }
+.dl-mark.t-poop { stroke: var(--k-poop); }
+.dl-mark.inside { stroke: var(--k-bad); }
 .dl-now { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
 .dl-next { fill: none; stroke: var(--ink); stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 0.5 7; stroke-linecap: round; }
 .dl-h { fill: var(--muted); font: 500 11.5px var(--body); text-anchor: middle; }

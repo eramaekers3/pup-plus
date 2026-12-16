@@ -54,8 +54,8 @@ export default function TodayHero({ skin, now, last, gap, next, children }) {
         <u style={{ width: `${at * 100}%` }} />
         {trips.map((t) => (
           <span key={t.id} className={`trip${t.inside ? ' inside' : ''}`} style={{ left: `${t.f * 100}%` }}>
-            {t.pee && <i className="t-pee"><Icon name="drop" size={13} /></i>}
-            {t.poop && <i className="t-poop"><Icon name="poop" size={14} /></i>}
+            {t.pee && <i className="t-pee" />}
+            {t.poop && <i className="t-poop" />}
           </span>
         ))}
         <b style={{ left: `${at * 100}%` }} />
@@ -79,22 +79,18 @@ const arc = (a, b) => `M${pt(a, R)}A${R} ${R} 0 ${b - a > 0.5 ? 1 : 0} 1 ${pt(b,
 
 function Dial({ trips, now, next }) {
   const hand = [pt(now, R - 20), pt(now, R + 20)];
-  // A trip with both sits across the ring: pee outside, poop inside.
-  const marks = trips.flatMap((t) => [t.pee && { t, kind: 'pee', icon: 'drop', r: t.poop ? R + 12 : R }, t.poop && { t, kind: 'poop', icon: 'poop', r: t.pee ? R - 12 : R }].filter(Boolean));
+  // Each trip is a line across the ring. Pee and poop together are two lines side by side.
+  const gap = 3.2 / (2 * Math.PI * R);
+  const marks = trips.flatMap((t) => [t.pee && { t, kind: 'pee', f: t.poop ? t.f - gap : t.f }, t.poop && { t, kind: 'poop', f: t.pee ? t.f + gap : t.f }].filter(Boolean));
   return (
     <svg viewBox="0 0 340 340" className="dial" role="img" aria-label={`Today: ${trips.map((t) => `${what(t)} ${clock(t.at)}`).join(', ') || 'no trips yet'}`}>
       <circle cx={C} cy={C} r={R} className="dl-track" />
       <path d={arc(0.0001, Math.max(0.001, now))} className="dl-past" />
       {next != null && next < 1 && <path d={arc(now, next)} className="dl-next" />}
       <line x1={hand[0][0]} y1={hand[0][1]} x2={hand[1][0]} y2={hand[1][1]} className="dl-now" />
-      {marks.map(({ t, kind, icon, r }) => {
-        const [x, y] = pt(t.f, r);
-        return (
-          <g key={kind + t.id} transform={`translate(${x} ${y})`} className={`dl-mark t-${kind}${t.inside ? ' inside' : ''}`}>
-            <circle r="12.5" />
-            <g transform="translate(-8 -8)"><Icon name={icon} size={16} /></g>
-          </g>
-        );
+      {marks.map(({ t, kind, f }) => {
+        const [[x1, y1], [x2, y2]] = [pt(f, R - 15), pt(f, R + 15)];
+        return <line key={kind + t.id} x1={x1} y1={y1} x2={x2} y2={y2} className={`dl-mark t-${kind}${t.inside ? ' inside' : ''}`} />;
       })}
       {[['12a', 0], ['6a', 0.25], ['12p', 0.5], ['6p', 0.75]].map(([h, f]) => {
         const [x, y] = pt(f, 108);
