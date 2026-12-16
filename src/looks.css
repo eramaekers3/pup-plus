@@ -233,48 +233,59 @@
 .pr-pee { --k: var(--k-pee); }
 .pr-poop { --k: var(--k-poop); }
 .pr-both { --k: var(--k-pee); }
-/* Mist: one bright card. */
-.hero-fill {
-  position: relative; margin: 0 -14px; padding: 18px 20px 16px; border-radius: calc(var(--r) * 1.25); color: #1a1712;
-  background: radial-gradient(120% 130% at 0% 0%, #ffb1a4, transparent 55%), radial-gradient(110% 120% at 100% 100%, #9fe3b0, transparent 58%), #ffd06a;
-}
-.hf-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-.hf-big { margin-top: 10px; font: var(--dw) calc(78px * var(--ds))/0.95 var(--display); letter-spacing: -0.065em; white-space: nowrap; }
-.hf-big.long { font-size: calc(46px * var(--ds)); line-height: 1.1; }
-.hf-when { margin-top: 6px; font-size: 18px; font-weight: 600; }
-.hf-day { margin: 14px 0; }
-.hf-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 46px; }
-.hf-bars i { flex: 1; border-radius: 2px; background: #1a1712; opacity: 0.18; }
-.hf-bars .sleep { opacity: 0.34; }
-.hf-bars .walk { opacity: 0.5; }
-.hf-bars .meal { opacity: 0.62; }
-.hf-bars :is(.pee, .poop, .inside) { opacity: 0.95; }
-.hf-bars b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 2px; background: #1a1712; }
-.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 4px; font-size: 12px; }
-.hero-fill .potty-row button { background: #1a1712; color: #ffffff; }
-.hero-fill .pr-ic { color: var(--k); }
-.hero-fill .pr-both .icon:last-child { color: var(--k-poop); }
-.main > .view > .potty-row button { background: var(--solid); color: var(--on-solid); }
-/* Glow: the whole day as a dial. */
-.hero-dial { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.dial { display: block; width: min(100%, 304px); overflow: visible; }
-.dl-track { fill: none; stroke: var(--track); stroke-width: 20; }
-.dl-past { fill: none; stroke: color-mix(in srgb, var(--paw) 34%, transparent); stroke-width: 20; }
-.dl-tick { stroke: var(--muted); stroke-opacity: 0.55; stroke-width: 1.5; }
-.dl-span { fill: none; stroke-width: 20; filter: drop-shadow(0 0 7px color-mix(in srgb, var(--k-sleep) 45%, transparent)); }
-.dl-dot { stroke: var(--bg); stroke-width: 2.5; }
-.dl-now { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.dl-next { fill: none; stroke: var(--paw-text); stroke-width: 2.5; stroke-dasharray: 1 6; stroke-linecap: round; }
-.dl-next-dot { fill: none; stroke: var(--paw-text); stroke-width: 2.5; }
-.dl-h { fill: var(--muted); font: 500 12px var(--body); text-anchor: middle; }
-.hd-text { position: absolute; left: 0; right: 0; top: min(50vw - 14px, 152px); transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 15px; pointer-events: none; }
-.hd-text > span:first-child, .hd-text small { color: var(--muted); font-size: 13.5px; }
-.hd-text b { font: var(--dw) calc(50px * var(--ds))/1 var(--display); letter-spacing: -0.04em; white-space: nowrap; }
-.hd-text b.long { font-size: calc(32px * var(--ds)); }
-.hd-text .due { color: var(--paw-text); font-weight: 600; }
-[data-skin='glow'] .potty-row { align-self: stretch; }
-[data-skin='glow'] .potty-row button { min-height: 60px; border: 1px solid color-mix(in srgb, var(--k) 45%, transparent); color: var(--ink); background: radial-gradient(90% 130% at 50% 0%, color-mix(in srgb, var(--k) 52%, transparent), transparent 100%), var(--card); }
-[data-skin='glow'] .pr-both { background: radial-gradient(70% 130% at 10% 0%, color-mix(in srgb, var(--k-pee) 52%, transparent), transparent 100%), radial-gradient(70% 130% at 95% 0%, color-mix(in srgb, var(--k-poop) 60%, transparent), transparent 100%), var(--card) !important; }
+.potty-row button { background: var(--raised); color: var(--ink); }
+[data-skin='mist'][data-theme='dark'] .potty-row button { background: rgba(255, 255, 255, 0.13); }
+.pr-ic { color: var(--k); }
+.pr-both .icon:last-child { color: var(--k-poop); }
+[data-skin][data-theme='light'] .pr-ic, [data-skin][data-theme='light'] .pr-both .icon { color: color-mix(in srgb, var(--k) 78%, #4a3000); }
+/* Today's pee and poop times, each on its own line. */
+.pt { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pt-pee { --k: var(--k-pee); }
+.pt-poop { --k: var(--k-poop); }
+.pt-name { flex: none; display: flex; align-items: center; gap: 8px; width: 70px; font-size: 14.5px; font-weight: 600; }
+.pt-name i { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--k); color: var(--k-ink); }
+.pt ul { flex: 1; display: flex; gap: 5px; min-width: 0; margin: 0 calc(var(--pad) * -1) 0 0; padding: 0 var(--pad) 0 0; list-style: none; overflow-x: auto; scrollbar-width: none; }
+.pt ul::-webkit-scrollbar { display: none; }
+.pt li { flex: none; padding: 4px 8px; border-radius: var(--pill); background: color-mix(in srgb, var(--k) 20%, transparent); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pt li:first-child:not(.none) { background: var(--k); color: var(--k-ink); font-weight: 600; }
+.pt li.inside { background: var(--k-bad) !important; color: var(--k-ink); }
+.pt li.none { padding-inline: 0; background: none; color: var(--muted); }
+/* Mist: big numbers, then a line for each across the day. */
+[data-skin] .hero-fill { padding: 16px var(--pad) var(--pad); }
+.hf-top { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--muted); }
+.hf-big { margin-top: 8px; font: var(--dw) calc(68px * var(--ds))/0.95 var(--display); letter-spacing: -0.06em; white-space: nowrap; }
+.hf-big.long { font-size: calc(42px * var(--ds)); line-height: 1.1; }
+.hf-when { margin-top: 5px; font-size: 17px; font-weight: 600; }
+.hf-lanes { display: flex; flex-direction: column; gap: 12px; margin: 16px 0 14px; }
+.lane { position: relative; height: 20px; margin-top: 7px; border-radius: 6px; background: var(--track); }
+.lane i { position: absolute; top: 0; bottom: 0; width: 8px; margin-left: -4px; border-radius: 4px; background: var(--k); box-shadow: 0 0 0 2px var(--bg); }
+.ln-pee { --k: var(--k-pee); }
+.ln-poop { --k: var(--k-poop); }
+.lane .inside { background: var(--k-bad); }
+.lane b { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 2px; background: var(--ink); }
+.hf-hours { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: -7px; font-size: 12px; color: var(--muted); }
+[data-skin][data-theme='light'] { --k-pee: #f5bd2e; --k-poop: #b27a4e; }
+[data-skin] body:has(.hero-dial)::before { opacity: calc(var(--haze) * 0.45); }
+/* Glow: the day as a dial, pee on the outer ring and poop on the inner one. */
+.hero-dial { display: flex; flex-direction: column; align-items: center; gap: var(--sp); }
+.hero-dial > * { align-self: stretch; }
+.hd-face { position: relative; align-self: center; width: min(100%, 296px); }
+.dial { display: block; width: 100%; overflow: visible; }
+.dl-track { fill: none; stroke: var(--track); stroke-width: 18; }
+.dl-past { fill: none; stroke: var(--track); stroke-width: 18; }
+.dl-dot { stroke: var(--bg); stroke-width: 3; }
+.dd-pee { fill: var(--k-pee); }
+.dd-poop { fill: var(--k-poop); }
+.dl-dot.inside { fill: var(--k-bad); }
+.dl-now { stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+.dl-next { fill: none; stroke: var(--ink); stroke-opacity: 0.75; stroke-width: 3; stroke-dasharray: 0.5 7; stroke-linecap: round; }
+.dl-h { fill: var(--muted); font: 500 11.5px var(--body); text-anchor: middle; }
+.hd-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; font-size: 13.5px; font-weight: 600; pointer-events: none; }
+.hd-text > span:first-child, .hd-text small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.hd-text b { font: var(--dw) calc(41px * var(--ds))/1 var(--display); letter-spacing: -0.04em; white-space: nowrap; }
+.hd-text b.long { font-size: calc(25px * var(--ds)); }
+[data-skin] .pt-box { display: flex; flex-direction: column; gap: 9px; padding-block: 12px; }
+[data-skin='glow'] .potty-row button { border: 1px solid var(--edge); background: var(--card); box-shadow: var(--lift); }
 
 /* ---------- Today: meals, walk and sleep ---------- */
 .tiles { display: flex; gap: var(--sp); }
