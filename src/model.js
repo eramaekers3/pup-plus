@@ -16,7 +16,7 @@
 //   behavior  { at, type, note?, worked?, level 1–3 }
 // Every record also has `by` (who logged it) and `created`.
 
-import { put, list, get, remove, restore } from './store.js';
+import { put, patch, list, get, remove, restore } from './store.js';
 import { getSession, myName, pupName } from './session.js';
 import { pingPartner } from './lib/push.js';
 import { dayKey, addDays, clock, daysBetween, toMin, dur } from './lib/dates.js';
@@ -30,8 +30,8 @@ export const saveProfile = (changes) => put('profile', { ...profile(), ...change
 
 /* ---------- Logging (with Undo and a ping to the other phone) ---------- */
 
-function logged(rec, label, ping, action) {
-  toast(label, { undo: () => remove(rec.id), id: rec.id, action });
+function logged(rec, label, ping, action, also) {
+  toast(label, { undo: () => remove(rec.id), id: rec.id, action, when: rec.at ? { id: rec.id, key: 'at', also } : undefined });
   if (ping) pingPartner(`${myName()} ${ping[0]}`, ping[1]);
   return rec;
 }
@@ -40,7 +40,7 @@ export function logPotty({ pee, poop, signaled = false, at = now() }) {
   const what = pee && poop ? 'Pee + poop' : pee ? 'Pee' : 'Poop';
   const rec = put('potty', { at, pee: !!pee, poop: !!poop, signaled });
   // One tap logs it; the toast offers "He signaled" for bell/door training.
-  const action = signaled ? null : { label: 'Signaled', run: () => put('potty', { ...rec, signaled: true }) };
+  const action = signaled ? null : { label: 'Signaled', done: `${what} · signaled`, run: () => patch(rec.id, { signaled: true }) };
   return logged(rec, what, [`took ${pupName()} out`, `${what} · ${clock(at, false)}`], action);
 }
 
@@ -72,8 +72,8 @@ export const crateLabel = (c) => `Crate · ${(CRATE_EASE.find((e) => e.id === c.
 export const whineLabel = (w) => (CRATE_WHINE.find((x) => x.id === (w || 0)) || CRATE_WHINE[0]).long;
 export function logCrate({ ease, whine, nap }) {
   const rec = put('crate', { at: now(), ease, whine });
-  logged(rec, crateLabel(rec), [`put ${pupName()} in the crate`, `${(CRATE_EASE.find((e) => e.id === ease) || CRATE_EASE[0]).name} · ${whineLabel(whine).toLowerCase()}`]);
-  if (nap && !asleep()) put('sleep', { start: rec.at, where: 'crate' });
+  const down = nap && !asleep() ? put('sleep', { start: rec.at, where: 'crate' }) : null;
+  logged(rec, crateLabel(rec), [`put ${pupName()} in the crate`, `${(CRATE_EASE.find((e) => e.id === ease) || CRATE_EASE[0]).name} · ${whineLabel(whine).toLowerCase()}`], null, down ? [[down.id, 'start']] : undefined);
   return rec;
 }
 
@@ -83,13 +83,14 @@ export const logWater = () => logged(put('water', { at: now() }), 'Water refille
 export const activeWalk = () => list('walk').find((w) => !w.end) || null;
 export function startWalk() {
   const rec = put('walk', { start: now() });
+  toast('Walk started', { undo: () => remove(rec.id), when: { id: rec.id, key: 'start' } });
   pingPartner(`${myName()} took ${pupName()} for a walk`, `Started ${clock(rec.start, false)}`, 'walk');
   return rec;
 }
 export function endWalk(w) {
   const rec = put('walk', { ...w, end: now() });
   const min = Math.round((new Date(rec.end) - new Date(rec.start)) / 60000);
-  toast(`Walk saved · ${min} min`, { undo: () => put('walk', { ...rec, end: undefined }) });
+  toast((r) => `Walk saved · ${Math.round((new Date(r.end) - new Date(r.start)) / 60000)} min`, { undo: () => put('walk', { ...rec, end: undefined }), when: { id: rec.id, key: 'end' } });
   pingPartner(`${pupName()} is back from a walk`, `${min} min with ${myName()}`, 'walk');
   return rec;
 }
@@ -100,7 +101,7 @@ export function endWalk(w) {
 export const asleep = () => list('sleep').find((x) => !x.end) || null;
 export function startSleep(where = 'crate') {
   const rec = put('sleep', { start: now(), where });
-  toast(`${pupName()} is asleep`, { undo: () => remove(rec.id) });
+  toast(`${pupName()} is asleep`, { undo: () => remove(rec.id), when: { id: rec.id, key: 'start' } });
   pingPartner(`${pupName()} is asleep`, `${where === 'crate' ? 'In the crate' : 'Napping'} · ${clock(rec.start, false)}`, 'sleep');
   return rec;
 }
@@ -108,7 +109,7 @@ export function endSleep(x) {
   const rec = put('sleep', { ...x, end: now() });
   const min = Math.round((new Date(rec.end) - new Date(rec.start)) / 60000);
   // Puppies usually need to go right after waking: offer it in one tap.
-  toast(`Awake · slept ${dur(min)}`, { undo: () => put('sleep', { ...rec, end: undefined }), action: { label: 'Took out', run: () => logPotty({ pee: true }) }, ms: 7000 });
+  toast((r) => `Awake · slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}`, { undo: () => put('sleep', { ...rec, end: undefined }), action: { label: 'Took out', run: () => logPotty({ pee: true }) }, when: { id: rec.id, key: 'end' } });
   pingPartner(`${pupName()} woke up`, `Slept ${dur(min)}`, 'sleep');
   return rec;
 }

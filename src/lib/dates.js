@@ -69,6 +69,13 @@ export function ageLabel(birthday, on = dayKey()) {
 }
 export const weekOfLife = (birthday, on = dayKey()) => (birthday ? Math.floor(daysBetween(birthday, on) / 7) : null);
 
+/** An ISO time moved by some minutes, never past now and never before `min` (an ISO time). */
+export function shiftTime(iso, minutes, min) {
+  let t = Math.min(new Date(iso).getTime() + minutes * 60000, Math.max(Date.now(), new Date(iso).getTime()));
+  if (min) t = Math.max(t, new Date(min).getTime() + 60000);
+  return new Date(t).toISOString();
+}
+
 /** A datetime-local input value for an ISO time, and back. */
 export const toLocalInput = (iso) => {
   const d = new Date(iso);

@@ -210,11 +210,30 @@ textarea.input { resize: vertical; }
 .toast {
   position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
   bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px);
+  display: flex; flex-direction: column; gap: 8px; max-width: calc(100% - 32px);
   background: var(--ink); color: var(--bg); padding: 8px 8px 8px 16px; border-radius: 999px; font-weight: 800; font-size: 14px; white-space: nowrap;
   box-shadow: 4px 5px 0 var(--shade); animation: toastIn 0.32s var(--spring) both;
 }
-.toast > span { overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+.toast-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.toast-row > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 6px; }
+/* Just logged something: its time, and one tap to make it 5, 10 or 15 minutes earlier. */
+.toast.timed { width: min(400px, calc(100% - 28px)); padding: 12px; border-radius: 24px; }
+.toast.timed .toast-row > span { padding-left: 4px; }
+.toast-time b { flex: 1; padding-left: 4px; font: var(--dw) calc(24px * var(--ds))/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.toast .toast-time button { min-width: 62px; min-height: 44px; padding: 0 10px; font-size: 16px; font-variant-numeric: tabular-nums; transition: transform 0.12s var(--ease-out); }
+.toast .toast-time button:active { transform: scale(0.94); }
+
+/* When something happened: the time (tap it for the full picker) and quick steps. */
+.tf-now { position: relative; display: flex; align-items: center; gap: 9px; min-height: 50px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--raised); }
+.tf-now b { font: var(--dw) calc(22px * var(--ds))/1 var(--display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.tf-now span { flex: 1; color: var(--muted); font-size: 14px; }
+.tf-now .icon { margin-left: auto; color: var(--muted); }
+.tf-now input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.tf-now input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.tf-now:focus-within { outline: 2px solid var(--paw); outline-offset: 2px; }
+.tf-steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.tf-steps button { min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--raised); color: var(--ink); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; transition: transform 0.12s var(--ease-out); }
+.tf-steps button:active { transform: scale(0.94); }
 .toast button { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--bg); color: var(--ink); font-weight: 800; font-size: 13px; }
 
 /* ---------- Today ---------- */

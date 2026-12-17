@@ -269,7 +269,7 @@ export default function HomeView() {
       {sheet && sheet.type === 'behavior' && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'photo' && <PhotoSheet file={sheet.file} onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'crate' && <CrateSheet onClose={() => setSheet(null)} />}
-      {sheet && sheet.type === 'bad' && <BadSheet onClose={() => setSheet(null)} onDetails={(rec) => setSheet({ type: 'behavior', existing: rec })} />}
+      {sheet && sheet.type === 'bad' && <BadSheet onClose={() => setSheet(null)} onDetails={(rec) => setSheet({ type: 'behavior', existing: get(rec.id) || rec })} />}
       {sheet && sheet.type === 'addwalk' && <AddWalkSheet onClose={() => setSheet(null)} />}
       {sheet && sheet.type === 'addsleep' && <AddWalkSheet kind="sleep" onClose={() => setSheet(null)} />}
     </div>

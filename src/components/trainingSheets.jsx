@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sheet, Field, Icon, Seg } from './ui.jsx';
+import { Sheet, Field, Icon, Seg, TimeField } from './ui.jsx';
 import { put, get, useKind } from '../store.js';
 import { nameOf } from '../session.js';
 import { removeWithUndo } from '../model.js';
@@ -100,14 +100,10 @@ export function SessionSheet({ onClose, existing }) {
           );
         })}
       </div>
-      <div className="two">
         <Field label="Minutes">
           <input className="input" type="number" inputMode="numeric" placeholder="10" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
-        <Field label="When">
-          <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
-        </Field>
-      </div>
+      <TimeField label="When" value={at} onChange={setAt} />
       <Field label="Notes">
         <input className="input" placeholder="Distracted by the neighbor's dog" value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>

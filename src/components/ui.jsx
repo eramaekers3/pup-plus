@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useToast, dismissToast } from './toast.js';
+import { useToast, dismissToast, holdToast, updateToast } from './toast.js';
+import { get, patch, useVersion } from '../store.js';
+import { clock, dayKey, dayLabel, fromLocalInput, shiftTime, toLocalInput } from '../lib/dates.js';
 import { pawSVG } from '../lib/logo.js';
 
 export function useNow(ms = 30000) {
@@ -154,32 +156,82 @@ export function Empty({ icon = 'paw', title, children }) {
   );
 }
 
+const BACK = [5, 10, 15];
+
 export function Toast() {
   const t = useToast();
+  useVersion();
   if (!t) return null;
+  const rec = t.when && get(t.when.id);
+  const at = rec && rec[t.when.key];
+  // Each tap goes back that much more, so −5 twice is 10 minutes ago.
+  const back = (min) => {
+    const to = shiftTime(at, -min, t.when.key === 'end' ? rec.start : undefined);
+    patch(rec.id, { [t.when.key]: to });
+    for (const [id, key] of t.when.also || []) if (get(id)) patch(id, { [key]: to });
+    holdToast();
+  };
+  const finish = (run) => () => {
+    run();
+    dismissToast();
+  };
   return (
-    <div className="toast" key={t.key} role="status">
-      <span>{t.text}</span>
-      {t.action && (
-        <button
-          onClick={() => {
-            t.action.run();
-            dismissToast();
-          }}
-        >
-          {t.action.label}
-        </button>
+    <div className={`toast${at ? ' timed' : ''}`} key={t.key} role="status">
+      <div className="toast-row">
+        <span>{typeof t.text === 'function' ? t.text(rec || {}) : t.text}</span>
+        {t.action && (
+          <button
+            onClick={() => {
+              if (t.action.done) {
+                t.action.run();
+                return updateToast({ text: t.action.done, action: null });
+              }
+              // Closes first, so an action that logs something else can show its own toast.
+              dismissToast();
+              t.action.run();
+            }}
+          >
+            {t.action.label}
+          </button>
+        )}
+        {t.undo && <button onClick={finish(t.undo)}>Undo</button>}
+      </div>
+      {at && (
+        <div className="toast-row toast-time">
+          <b>{clock(at)}</b>
+          {BACK.map((m) => (
+            <button key={m} onClick={() => back(m)} aria-label={`${m} minutes earlier`}>−{m}</button>
+          ))}
+        </div>
       )}
-      {t.undo && (
-        <button
-          onClick={() => {
-            t.undo();
-            dismissToast();
-          }}
-        >
-          Undo
-        </button>
-      )}
+    </div>
+  );
+}
+
+/**
+ * When something happened: the time, with buttons to go back 5, 10 or 15 minutes. Tap the time itself
+ * for the full date and time picker. `value` is a datetime-local string; '' means not set yet.
+ */
+export function TimeField({ label, value, onChange, empty = 'Not set' }) {
+  const iso = value ? fromLocalInput(value) : null;
+  const nowLocal = () => toLocalInput(new Date().toISOString());
+  const move = (min) => onChange(toLocalInput(shiftTime(iso || new Date().toISOString(), min)));
+  return (
+    <div className="field time-field" role="group" aria-label={label}>
+      <span className="field-label">{label}</span>
+      <div className="tf-now">
+        <b>{iso ? clock(iso) : empty}</b>
+        {iso && <span>{dayLabel(dayKey(iso))}</span>}
+        <Icon name="edit" size={17} />
+        <input type="datetime-local" value={value} onChange={(e) => e.target.value && onChange(e.target.value)} aria-label={`${label}: pick a date and time`} />
+      </div>
+      <div className="tf-steps">
+        {BACK.map((m) => (
+          <button key={m} type="button" onClick={() => move(-m)} aria-label={`${m} minutes earlier`}>−{m}</button>
+        ))}
+        <button type="button" onClick={() => move(5)} aria-label="5 minutes later">+5</button>
+        <button type="button" onClick={() => onChange(nowLocal())}>Now</button>
+      </div>
     </div>
   );
 }

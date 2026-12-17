@@ -1,6 +1,6 @@
 // The add/edit sheets used across screens.
 import { useState } from 'react';
-import { Sheet, Field, Icon, Seg } from './ui.jsx';
+import { Sheet, Field, Icon, Seg, TimeField } from './ui.jsx';
 import Reactions from './Reactions.jsx';
 import { put, get, patch } from '../store.js';
 import { getSession, nameOf } from '../session.js';
@@ -113,9 +113,7 @@ export function BehaviorSheet({ onClose, existing }) {
           <textarea className="input" rows={2} placeholder="Swapped in a chew toy, turned away…" value={worked} onChange={(e) => setWorked(e.target.value)} />
         </Field>
       )}
-      <Field label="When">
-        <input className="input" type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />
-      </Field>
+      <TimeField label="When" value={at} onChange={setAt} />
     </Sheet>
   );
 }
@@ -482,7 +480,7 @@ export function EventSheet({ ev, onClose }) {
           <button className="btn ghost danger" onClick={() => { removeWithUndo(r.id, `${title} deleted`); close(); }}>
             Delete
           </button>
-          <button className="btn primary" onClick={() => save(close)}>
+          <button className="btn primary" disabled={!!(spans && end && end <= time)} onClick={() => save(close)}>
             Save
           </button>
         </>
@@ -546,13 +544,9 @@ export function EventSheet({ ev, onClose }) {
           ))}
         </div>
       )}
-      <Field label={kind === 'sleep' ? 'Fell asleep' : spans ? 'Started' : 'Time'}>
-        <input className="input" type="datetime-local" value={time} onChange={(e) => setTime(e.target.value)} />
-      </Field>
+      <TimeField label={kind === 'sleep' ? 'Fell asleep' : spans ? 'Started' : 'Time'} value={time} onChange={setTime} />
       {spans && (
-        <Field label={kind === 'sleep' ? 'Woke up' : 'Ended'}>
-          <input className="input" type="datetime-local" value={end} onChange={(e) => setEnd(e.target.value)} />
-        </Field>
+        <TimeField label={kind === 'sleep' ? 'Woke up' : 'Ended'} value={end} onChange={setEnd} empty="Still going" />
       )}
       <Field label="Note">
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
@@ -600,9 +594,7 @@ export function AddWalkSheet({ onClose, kind = 'walk' }) {
           ))}
         </div>
       )}
-      <Field label={isSleep ? 'Fell asleep' : 'Started'}>
-        <input className="input" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
-      </Field>
+      <TimeField label={isSleep ? 'Fell asleep' : 'Started'} value={start} onChange={setStart} />
       <Field label="Minutes">
         <input className="input" type="number" inputMode="numeric" value={min} onChange={(e) => setMin(e.target.value)} />
       </Field>
