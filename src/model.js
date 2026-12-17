@@ -109,7 +109,7 @@ export function endSleep(x) {
   const rec = put('sleep', { ...x, end: now() });
   const min = Math.round((new Date(rec.end) - new Date(rec.start)) / 60000);
   // Puppies usually need to go right after waking: offer it in one tap.
-  toast((r) => `Awake · slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}`, { undo: () => put('sleep', { ...rec, end: undefined }), action: { label: 'Took out', run: () => logPotty({ pee: true }) }, when: { id: rec.id, key: 'end' } });
+  toast((r) => `Slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}`, { undo: () => put('sleep', { ...rec, end: undefined }), action: { label: 'Took out', run: () => logPotty({ pee: true }) }, when: { id: rec.id, key: 'end' } });
   pingPartner(`${pupName()} woke up`, `Slept ${dur(min)}`, 'sleep');
   return rec;
 }

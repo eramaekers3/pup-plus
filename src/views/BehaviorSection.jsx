@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Empty, Who } from '../components/ui.jsx';
+import { Icon, Empty, Who, Fold } from '../components/ui.jsx';
 import { BehaviorSheet, LEVELS } from '../components/sheets.jsx';
 import { HBars } from '../components/charts.jsx';
 import { useKind } from '../store.js';
@@ -7,11 +7,15 @@ import { nameOf } from '../session.js';
 import { BEHAVIORS, behaviorName } from '../model.js';
 import { dayKey, dayLabel, clock } from '../lib/dates.js';
 
-export default function BehaviorSection() {
+const DAYS = 3;
+
+/** `adding` opens a new note from the page's own button; `onAdded` is called when it closes. */
+export default function BehaviorSection({ adding, onAdded }) {
   const notes = useKind('behavior');
   const potty = useKind('potty');
   const [sheet, setSheet] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [days, setDays] = useState(DAYS);
   const since = Date.now() - 14 * 86400000;
   const recent = notes.filter((n) => new Date(n.at).getTime() >= since);
   const accidents = potty.filter((p) => p.inside && new Date(p.at).getTime() >= since).length;
@@ -29,21 +33,11 @@ export default function BehaviorSection() {
   const used = new Set(notes.map((n) => n.type));
 
   return (
-    <section className="behavior-section">
-      <header className="section-head">
-        <h2>Behavior</h2>
-        <button className="btn ghost small" onClick={() => setSheet({})}>
-          <Icon name="plus" size={16} /> Note
-        </button>
-      </header>
-
+    <section className="train-tab">
       {counts.length > 0 && (
-        <section className="card">
-          <div className="card-head">
-            <h2>Last 2 weeks</h2>
-          </div>
-          <HBars values={counts} />
-        </section>
+        <Fold id="behavior" brief title="Last 2 weeks" summary={counts.map((c) => `${c.label} ${c.value}`).join(', ')}>
+          <div className="card"><HBars values={counts} /></div>
+        </Fold>
       )}
 
       {notes.length > 0 && (
@@ -71,7 +65,7 @@ export default function BehaviorSection() {
       {byDay.length === 0 ? (
         <Empty icon="notes" title="No behavior notes yet">The Bad button on Today logs barking, biting and accidents. Add good moments here.</Empty>
       ) : (
-        byDay.slice(0, 7).map((g) => (
+        byDay.slice(0, days).map((g) => (
           <section key={g.day} className="note-day">
             <h3 className="sub-head">{dayLabel(g.day)}</h3>
             {g.items.map((n) => (
@@ -94,7 +88,12 @@ export default function BehaviorSection() {
         ))
       )}
 
+      {byDay.length > days && (
+        <button className="btn ghost small add-walk" onClick={() => setDays(days + 7)}>Show older</button>
+      )}
+
       {sheet && <BehaviorSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
+      {adding && <BehaviorSheet onClose={onAdded} />}
     </section>
   );
 }

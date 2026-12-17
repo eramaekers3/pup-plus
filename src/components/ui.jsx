@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useToast, dismissToast, holdToast, updateToast } from './toast.js';
+import { useToast, dismissToast, holdToast, pauseToast, resumeToast, updateToast } from './toast.js';
 import { get, patch, useVersion } from '../store.js';
 import { clock, dayKey, dayLabel, fromLocalInput, shiftTime, toLocalInput } from '../lib/dates.js';
 import { pawSVG } from '../lib/logo.js';
@@ -136,6 +136,43 @@ export function Seg({ value, options, onChange, small }) {
   );
 }
 
+const FOLDS = 'pupplus.folds';
+const readFolds = () => {
+  try {
+    return JSON.parse(localStorage.getItem(FOLDS)) || {};
+  } catch {
+    return {};
+  }
+};
+
+/**
+ * A section that folds away. Remembers whether it's open on this phone. `action` sits beside the
+ * arrow; `brief` shows the summary only while it's folded. */
+export function Fold({ id, title, summary, brief, action, children, start = true }) {
+  const [open, setOpen] = useState(() => readFolds()[id] ?? start);
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(FOLDS, JSON.stringify({ ...readFolds(), [id]: !open }));
+    } catch {
+      /* private browsing */
+    }
+  };
+  return (
+    <section className={`fold${open ? ' open' : ''}`}>
+      <div className="fold-head">
+        <button className="fold-btn" onClick={toggle} aria-expanded={open}>
+          <b>{title}</b>
+          {summary && !(open && brief) && <small>{summary}</small>}
+          <svg className="fold-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </button>
+        {action}
+      </div>
+      {open && <div className="fold-body">{children}</div>}
+    </section>
+  );
+}
+
 export function Field({ label, children, hint }) {
   return (
     <label className="field">
@@ -158,8 +195,63 @@ export function Empty({ icon = 'paw', title, children }) {
 
 const BACK = [5, 10, 15];
 
+/** Swipe the pop-up down or to either side to send it away. The clock stops while you're touching it. */
+function useFlick() {
+  const drag = useRef(null);
+  const end = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    drag.current = null;
+    const el = e.currentTarget;
+    const away = e.type !== 'pointercancel' && d.axis && Math.abs(d.by) > (Date.now() - d.t < 250 ? 24 : 56);
+    el.classList.remove('held');
+    if (away) {
+      // Carry on the way it was already going.
+      el.style.setProperty('--ox', d.axis === 'x' ? `${Math.sign(d.by) * 90}px` : '0px');
+      el.style.setProperty('--oy', d.axis === 'x' ? '0px' : '50px');
+      dismissToast();
+    } else {
+      el.style.translate = '';
+      resumeToast();
+    }
+  };
+  return {
+    onPointerDown: (e) => {
+      if (drag.current || !e.isPrimary) return;
+      drag.current = { x: e.clientX, y: e.clientY, t: Date.now(), by: 0, axis: null };
+      e.currentTarget.classList.add('held');
+      e.currentTarget.dataset.moved = '';
+      pauseToast();
+    },
+    onPointerMove: (e) => {
+      const d = drag.current;
+      if (!d) return;
+      const x = e.clientX - d.x;
+      const y = e.clientY - d.y;
+      if (!d.axis) {
+        if (Math.hypot(x, y) < 8) return;
+        d.axis = Math.abs(x) > Math.abs(y) ? 'x' : 'y';
+        e.currentTarget.dataset.moved = '1';
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }
+      d.by = d.axis === 'x' ? x : y > 0 ? y : 0; // it doesn't go up
+      e.currentTarget.style.translate = d.axis === 'x' ? `${d.by}px 0` : `0 ${d.by}px`;
+    },
+    onPointerUp: end,
+    onPointerCancel: end,
+    // A swipe that started on a button isn't a tap on it.
+    onClickCapture: (e) => {
+      if (e.currentTarget.dataset.moved) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+  };
+}
+
 export function Toast() {
   const t = useToast();
+  const flick = useFlick();
   useVersion();
   if (!t) return null;
   const rec = t.when && get(t.when.id);
@@ -176,7 +268,7 @@ export function Toast() {
     dismissToast();
   };
   return (
-    <div className={`toast${at ? ' timed' : ''}`} key={t.key} role="status">
+    <div className={`toast${at ? ' timed' : ''}${t.leaving ? ' leaving' : ''}`} key={t.key} role="status" {...flick}>
       <div className="toast-row">
         <span>{typeof t.text === 'function' ? t.text(rec || {}) : t.text}</span>
         {t.action && (
@@ -195,6 +287,11 @@ export function Toast() {
           </button>
         )}
         {t.undo && <button onClick={finish(t.undo)}>Undo</button>}
+        {at && (
+          <button className="toast-x" onClick={dismissToast} aria-label="Dismiss">
+            <Icon name="x" size={18} />
+          </button>
+        )}
       </div>
       {at && (
         <div className="toast-row toast-time">
@@ -204,6 +301,7 @@ export function Toast() {
           ))}
         </div>
       )}
+      {at && <i className="toast-left" key={t.turn} style={{ animationDuration: `${t.ms}ms` }} aria-hidden="true" />}
     </div>
   );
 }

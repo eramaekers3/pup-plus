@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Sheet, Field, Seg } from '../components/ui.jsx';
+import { Icon, Sheet, Field, Seg, Fold } from '../components/ui.jsx';
 import { MasteryBar } from '../components/trainingSheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
 import { nameOf } from '../session.js';
@@ -43,12 +43,19 @@ export default function FocusSection() {
   const done = doneFocus();
 
   return (
-    <section className="focus-section">
-      <header className="section-head">
-        <h2>Priority focus</h2>
-        <span className="pill">{active.length}/{MAX_FOCUS}</span>
-      </header>
-
+    <Fold
+      id="focus"
+      title="Priority focus"
+      brief={active.length > 0}
+      summary={active.length ? active.map(focusTitle).join(', ') : 'None yet'}
+      action={
+        active.length > 0 && active.length < MAX_FOCUS ? (
+          <button className="icon-btn small" onClick={() => setSheet({ add: true })} aria-label="Add a focus">
+            <Icon name="plus" size={18} />
+          </button>
+        ) : null
+      }
+    >
       {active.length === 0 ? (
         <button className="focus-empty" onClick={() => setSheet({ add: true })}>
           <Icon name="flag" size={22} />
@@ -95,12 +102,6 @@ export default function FocusSection() {
         </ol>
       )}
 
-      {active.length > 0 && active.length < MAX_FOCUS && (
-        <button className="btn ghost small add-walk" onClick={() => setSheet({ add: true })}>
-          <Icon name="plus" size={16} /> Add a focus
-        </button>
-      )}
-
       {done.length > 0 && (
         <details className="focus-done">
           <summary>Finished · {done.length}</summary>
@@ -119,7 +120,7 @@ export default function FocusSection() {
 
       {sheet && sheet.add && <AddFocusSheet onClose={() => setSheet(null)} />}
       {sheet && sheet.focus && <FocusSheet focus={sheet.focus} onClose={() => setSheet(null)} />}
-    </section>
+    </Fold>
   );
 }
 

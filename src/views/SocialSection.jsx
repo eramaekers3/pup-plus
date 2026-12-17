@@ -6,7 +6,8 @@ import { profile, removeWithUndo } from '../model.js';
 import { CATS, GOAL, REACTIONS, items, itemStatus, exposures, logExposure, windowInfo } from '../social.js';
 import { dayLabel, dayKey, clock } from '../lib/dates.js';
 
-export default function SocialSection() {
+/** `adding` opens the add sheet from the page's own button; `onAdded` is called when it closes. */
+export default function SocialSection({ adding, onAdded }) {
   useVersion();
   useKind('social');
   useKind('socialitem');
@@ -20,21 +21,19 @@ export default function SocialSection() {
   const shown = all.filter((i) => i.cat === cat);
 
   return (
-    <section className="social-section">
-      <header className="section-head">
-        <h2>Socialization</h2>
-        <span className="pill">{done}/{all.length}</span>
-      </header>
+    <section className="train-tab">
+      <p className="train-sum"><b>{done} of {all.length}</b> done{started > done ? ` · ${started - done} started` : ''}</p>
       <div className="social-progress">
         <span className="lv-bar"><span style={{ width: `${(done / all.length) * 100}%` }} /></span>
         <span className="lv-bar ghost"><span style={{ width: `${(started / all.length) * 100}%` }} /></span>
       </div>
       {win && (
-        <p className={`note${win.daysLeft > 0 && win.daysLeft <= 21 ? ' urgent' : ''}`}>
+        <details className={`note tip${win.daysLeft > 0 && win.daysLeft <= 21 ? ' urgent' : ''}`}>
+          <summary>{win.daysLeft > 0 ? `Best window closes in ${win.daysLeft} day${win.daysLeft === 1 ? '' : 's'}` : 'Past 16 weeks, still worth doing'}</summary>
           {win.daysLeft > 0
             ? `The best window for this closes in about ${win.daysLeft} days (16 weeks old). Aim for lots of short, happy exposures. Until his shots are done, carry him where unknown dogs go and only meet healthy, vaccinated dogs.`
             : `He's past the 16-week window, but it still helps a lot. Keep going, especially with anything he's unsure about.`}
-        </p>
+        </details>
       )}
       <div className="chips scroll">
         {CATS.map((c) => {
@@ -68,11 +67,8 @@ export default function SocialSection() {
           );
         })}
       </ul>
-      <button className="btn ghost small add-walk" onClick={() => setSheet({ add: true })}>
-        <Icon name="plus" size={16} /> Add your own
-      </button>
       {sheet && sheet.item && <ExposureSheet item={sheet.item} onClose={() => setSheet(null)} />}
-      {sheet && sheet.add && <AddItemSheet cat={cat} onClose={() => setSheet(null)} />}
+      {adding && <AddItemSheet cat={cat} onClose={onAdded} />}
     </section>
   );
 }

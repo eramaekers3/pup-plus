@@ -404,35 +404,25 @@ button.tile:active { transform: scale(0.96); }
 [data-skin] .focus-today { min-height: 40px; border-color: transparent; }
 [data-skin] .week-dots i { height: 10px; border-radius: 5px; }
 [data-skin] .week-dots i.on { background: var(--k-walk); }
+[data-skin] .training .focus-rank { width: 30px; height: 30px; font-size: calc(16px * var(--ds)); }
+[data-skin] .training .focus-pct { font-size: calc(20px * var(--ds)); }
+[data-skin] .training .week-dots i { height: 6px; }
+[data-skin] .cmd-rows { border: 0; border-radius: var(--r); background: var(--card); }
+[data-skin] .cmd-rows > li + li { border-color: var(--edge); }
 /* Mist: mastery as stripes, four levels end to end. */
-[data-skin='mist'] .cmd { border: 0; border-radius: var(--r); padding: 15px 16px 0; overflow: hidden; }
-[data-skin='mist'] .cmd-word b { font-size: calc(25px * var(--ds)); }
-[data-skin='mist'] :is(.cmd, .focus-list) .mastery { gap: 6px; margin: 2px -16px 0; padding: 0 4px; }
-[data-skin='mist'] .focus-list .mastery { margin: 4px 0 0; padding: 0; }
-[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar { height: 34px; border-radius: 0; background: none; position: relative; -webkit-mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); mask: repeating-linear-gradient(90deg, #000 0 4px, transparent 4px 6px); }
-[data-skin='mist'] .focus-list .seg-bar { height: 22px; }
-[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar::before { content: ''; position: absolute; inset: 68% 0 0; background: var(--track); }
-[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar > span { position: relative; border-radius: 0; background: linear-gradient(var(--paw), color-mix(in srgb, var(--paw) 30%, transparent)); }
-[data-skin='mist'] :is(.cmd, .focus-list) .seg-bar.done > span { background: linear-gradient(var(--k-walk), color-mix(in srgb, var(--k-walk) 30%, transparent)); }
-/* Glow: two to a row, each with a ring for how close he is. */
-[data-skin='glow'] .cmd-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp); }
-[data-skin='glow'] .cmd {
-  position: relative; height: 100%; min-height: 172px; padding: 92px 14px 14px; border-radius: var(--r); box-shadow: var(--lift);
-  background: radial-gradient(75% 60% at 16% 10%, color-mix(in srgb, var(--paw) 34%, transparent), transparent 100%), var(--card);
+[data-skin='mist'] .training .mastery .seg-bar { height: 12px; border-radius: 0; -webkit-mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); mask: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px); }
+[data-skin='mist'] .training .mastery .seg-bar > span { border-radius: 0; }
+[data-skin] .training .mastery .seg-bar.done > span { background: var(--k-walk); }
+/* Glow: a small ring for how close he is. */
+[data-skin='glow'] .cmd-row::before {
+  content: ''; flex: none; width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(var(--paw) calc(var(--p) * 1turn), var(--track) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
 }
-[data-skin='glow'] .cmd::before {
-  content: ''; position: absolute; left: 14px; top: 14px; width: 66px; height: 66px; border-radius: 50%; background: conic-gradient(var(--paw) calc(var(--p) * 1turn), var(--track) 0);
-  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px)); mask: radial-gradient(closest-side, transparent calc(100% - 7px), #000 calc(100% - 6px));
-}
-[data-skin='glow'] .cmd.mastered::before { background: var(--k-walk); }
-[data-skin='glow'] .cmd::after { counter-reset: pct var(--pct); content: counter(pct) '%'; position: absolute; left: 14px; top: 14px; width: 66px; line-height: 66px; text-align: center; font: var(--dw) calc(19px * var(--ds))/66px var(--display); }
-[data-skin='glow'] .cmd .mastery { display: none; }
-[data-skin='glow'] .cmd-top { flex-direction: column; gap: 6px; }
-[data-skin='glow'] .cmd-word b { font-size: calc(25px * var(--ds)); }
-[data-skin='glow'] .cmd-level { text-align: left; }
-[data-skin='glow'] .cmd-level :is(b, small) { display: inline; font-size: 13px; }
-[data-skin='glow'] .cmd-level small::before { content: ' · '; }
+[data-skin='glow'] .cmd-row.mastered::before { background: var(--k-walk); }
+[data-skin='glow'] .cr-level { width: auto; }
+[data-skin='glow'] .cr-level .mastery { display: none; }
 [data-skin] .social-item { border: 0; }
+[data-skin] .social-item .dots i:not(.on) { background: var(--track); border-color: transparent; }
 [data-skin] .social-item.done { background: color-mix(in srgb, var(--k-walk) 24%, var(--card)); }
 [data-skin] .social-item.worry { background: color-mix(in srgb, var(--k-bad) 24%, var(--card)); }
 [data-skin] .note-card { border: 0; border-radius: var(--r); padding: 13px 15px; background: linear-gradient(90deg, var(--k-bad) 5px, transparent 5px), var(--card); }
