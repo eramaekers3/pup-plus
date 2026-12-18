@@ -21,13 +21,41 @@ export function ReactionPills({ target, label }) {
   );
 }
 
+/** The button at the end of a logged row: its reactions, or a smiley when there aren't any yet. */
+export function ReactButton({ target, label, on, onClick }) {
+  useKind('reaction');
+  const rs = reactionsFor(target.id);
+  const shown = rs.length > 3 ? rs.slice(0, 2) : rs;
+  const said = rs.map((r) => `${r.emoji} from ${r.who.map(nameOf).join(' and ')}`).join(', ');
+  return (
+    <button className={`react-btn${on ? ' on' : ''}${rs.length ? ' has' : ''}`} onClick={onClick} aria-expanded={on} aria-label={rs.length ? `Reactions to ${label}: ${said}` : `React to ${label}`}>
+      {rs.length ? (
+        <span className="rb-set">
+          {shown.map((r) => (
+            <span key={r.emoji} className="emo">{r.emoji}</span>
+          ))}
+          {rs.length > shown.length && <small>+{rs.length - shown.length}</small>}
+          {rs.length === 1 && rs[0].count > 1 && <small>{rs[0].count}</small>}
+        </span>
+      ) : (
+        <svg className="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="12.5" r="7.5" />
+          <path d="M8.3 14.3a3.6 3.6 0 0 0 5.4 0M8.8 10.5v.2M13.2 10.5v.2M19 3.5v5M16.5 6h5" />
+        </svg>
+      )}
+    </button>
+  );
+}
+
 /** Your 5 most-used, plus "more" for any emoji at all. */
 export function ReactPicker({ target, label, onDone }) {
   useKind('reaction');
   const [more, setMore] = useState(false);
   const [typed, setTyped] = useState('');
-  const mine = new Set(reactionsFor(target.id).filter((r) => r.mine).map((r) => r.emoji));
-  const quick = myQuick();
+  const here = reactionsFor(target.id);
+  const mine = new Set(here.filter((r) => r.mine).map((r) => r.emoji));
+  // What's already on it comes first, so you can take yours back or match theirs.
+  const quick = [...new Set([...here.map((r) => r.emoji), ...myQuick()])];
   const pick = (e) => {
     toggleReaction(target, e, label);
     onDone && onDone();

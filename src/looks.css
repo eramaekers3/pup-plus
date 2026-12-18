@@ -353,7 +353,7 @@ button.tile:active { transform: scale(0.96); }
 [data-skin][data-spacing='compact'] .event { padding-block: 5px; }
 [data-skin][data-spacing='roomy'] .event { padding-block: 12px; }
 [data-skin] .react-btn { width: 36px; background: none; border: 0; }
-[data-skin] .event-item > .reactions { margin-left: 50px; padding-bottom: 6px; }
+[data-skin] .react-btn.has { width: auto; min-width: 36px; padding: 0 6px 0 4px; }
 [data-skin] .ev-potty { --k: var(--k-pee); }
 [data-skin] .ev-walk, [data-skin] .ev-carelog { --k: var(--k-walk); }
 [data-skin] .ev-sleep { --k: var(--k-sleep); }
@@ -433,12 +433,18 @@ button.tile:active { transform: scale(0.96); }
 [data-skin] .stats-view p:last-child { margin-bottom: 0; }
 [data-skin] .stats-view > * { flex: 1 1 100%; }
 [data-skin] .stats-view > .mini { flex: 1 1 calc(50% - var(--sp)); display: flex; flex-direction: column; padding: 14px; }
-[data-skin] .mini .card-head { flex-direction: column; align-items: flex-start; gap: 5px; margin-bottom: 10px; }
+/* Half-width cards: the name, its big number below, and the arrow in the corner. */
+[data-skin] .mini.fold > .fold-head .fold-btn { position: relative; flex-direction: column; align-items: flex-start; gap: 5px; margin: 0; }
+[data-skin] .mini.fold > .fold-head h2 { padding-right: 22px; }
+[data-skin] .mini.fold > .fold-head .fold-arrow { position: absolute; right: 0; top: 0; }
+[data-skin] .mini.fold > .fold-head .pill { margin: 0; white-space: nowrap; }
+[data-skin] .mini.fold > .fold-body { flex: 1; display: flex; flex-direction: column; gap: 0; margin-top: 10px; }
+[data-skin] .stats-view > .mini:not(.open) { align-self: flex-start; }
 [data-skin] .mini .card-head h2 { font: 500 14px/1.2 var(--body); letter-spacing: 0; color: var(--muted); }
 [data-skin] .mini .card-head .pill { padding: 0; background: none; border-radius: 0; font: var(--dw) calc(28px * var(--ds))/1 var(--display); letter-spacing: -0.03em; }
 [data-skin] .mini .bars { height: 78px !important; padding-top: 4px; gap: 2px; margin-top: auto; }
 [data-skin] .mini .bar-fill em { display: none; }
-[data-skin] .mini > p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.35; }
+[data-skin] .mini .fold-body > p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.35; }
 [data-skin] .bars { --k: var(--paw); }
 [data-skin] .bars.potty { --k: var(--k-pee); }
 [data-skin] .bars:is(.acc, .whine) { --k: var(--k-bad); }
@@ -470,3 +476,5 @@ button.tile:active { transform: scale(0.96); }
 [data-skin] .feed-photo:not(:first-child) .feed-cap b { font-size: calc(16px * var(--ds)); }
 [data-skin] .badge { border: 0; }
 [data-skin] .badge.earned { background: radial-gradient(80% 70% at 50% 20%, color-mix(in srgb, var(--paw) 40%, transparent), transparent 100%), var(--card); }
+/* Shots & vet: the colored circle the other Care icons have. */
+[data-skin='mist'] .vet-item { --k: var(--k-sleep); }

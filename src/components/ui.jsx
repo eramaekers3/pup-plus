@@ -146,12 +146,17 @@ const readFolds = () => {
 };
 
 /**
- * A section that folds away. Remembers whether it's open on this phone. `action` sits beside the
- * arrow; `brief` shows the summary only while it's folded. */
-export function Fold({ id, title, summary, brief, action, children, start = true }) {
-  const [open, setOpen] = useState(() => readFolds()[id] ?? start);
+ * A section that folds away. Remembers whether it's open on this phone (unless it has no `id`).
+ *   summary  short text beside the title; `brief` shows it only while folded
+ *   action   a button beside the arrow
+ *   card     draws it as a card, with `pill` as its headline number; `mini` for half-width cards
+ *   sub      a smaller heading, for a fold inside another one
+ */
+export function Fold({ id, title, summary, brief, action, children, start = true, card, mini, pill, sub }) {
+  const [open, setOpen] = useState(() => (id && readFolds()[id]) ?? start);
   const toggle = () => {
     setOpen(!open);
+    if (!id) return;
     try {
       localStorage.setItem(FOLDS, JSON.stringify({ ...readFolds(), [id]: !open }));
     } catch {
@@ -159,10 +164,11 @@ export function Fold({ id, title, summary, brief, action, children, start = true
     }
   };
   return (
-    <section className={`fold${open ? ' open' : ''}`}>
-      <div className="fold-head">
+    <section className={`fold${open ? ' open' : ''}${card ? ' card' : ''}${mini ? ' mini' : ''}${sub ? ' sub' : ''}`}>
+      <div className={`fold-head${card ? ' card-head' : ''}`}>
         <button className="fold-btn" onClick={toggle} aria-expanded={open}>
-          <b>{title}</b>
+          {card ? <h2>{title}</h2> : <b>{title}</b>}
+          {pill}
           {summary && !(open && brief) && <small>{summary}</small>}
           <svg className="fold-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>

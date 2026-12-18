@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Sheet, Field, Seg } from '../components/ui.jsx';
+import { Icon, Sheet, Field, Seg, Fold } from '../components/ui.jsx';
 import { put, useKind, useVersion } from '../store.js';
 import { nameOf } from '../session.js';
 import { profile, removeWithUndo } from '../model.js';
@@ -35,6 +35,7 @@ export default function SocialSection({ adding, onAdded }) {
             : `He's past the 16-week window, but it still helps a lot. Keep going, especially with anything he's unsure about.`}
         </details>
       )}
+      <Fold id="social" title="Checklist" summary={CATS.find((c) => c.id === cat).name} brief>
       <div className="chips scroll">
         {CATS.map((c) => {
           const its = all.filter((i) => i.cat === c.id);
@@ -67,6 +68,7 @@ export default function SocialSection({ adding, onAdded }) {
           );
         })}
       </ul>
+      </Fold>
       {sheet && sheet.item && <ExposureSheet item={sheet.item} onClose={() => setSheet(null)} />}
       {adding && <AddItemSheet cat={cat} onClose={onAdded} />}
     </section>

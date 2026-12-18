@@ -124,14 +124,17 @@ export default function TrainingView() {
 
       {tab === 'sessions' && (
         <div className="train-tab">
+          <Fold id="train-week" title="This week" brief summary={`${thisWeek.length} session${thisWeek.length === 1 ? '' : 's'}, ${weekReps} reps`}>
           <div className="since">
             <div><small>Mastered</small><b>{mastered}/{cmds.length}</b></div>
             <div><small>Sessions</small><b>{thisWeek.length}<span className="unit"> /wk</span></b></div>
             <div><small>Reps</small><b>{weekReps}<span className="unit"> /wk</span></b></div>
           </div>
+          </Fold>
           {recent.length === 0 ? (
             <Empty icon="target" title="No sessions yet">Tap Session after you train to log how many he got right.</Empty>
           ) : (
+            <Fold id="sessions" title="History" summary={`${recent.length} session${recent.length === 1 ? '' : 's'}`}>
             <ul className="events">
               {(showAll ? recent : recent.slice(0, SHOWN)).map((s) => {
                 const hit = (s.results || []).reduce((a, r) => a + r.hit, 0);
@@ -151,11 +154,12 @@ export default function TrainingView() {
                 );
               })}
             </ul>
-          )}
-          {recent.length > SHOWN && (
-            <button className="btn ghost small add-walk" onClick={() => setShowAll(!showAll)}>
-              {showAll ? 'Show fewer' : `Show all ${recent.length}`}
-            </button>
+            {recent.length > SHOWN && (
+              <button className="btn ghost small add-walk" onClick={() => setShowAll(!showAll)}>
+                {showAll ? 'Show fewer' : `Show all ${recent.length}`}
+              </button>
+            )}
+            </Fold>
           )}
         </div>
       )}

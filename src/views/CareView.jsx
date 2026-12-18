@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Empty } from '../components/ui.jsx';
+import { Icon, Empty, Fold } from '../components/ui.jsx';
 import { CareItemSheet, WeightSheet } from '../components/sheets.jsx';
 import { useKind, useVersion } from '../store.js';
 import { nameOf } from '../session.js';
@@ -37,6 +37,7 @@ export default function CareView() {
     return v(sa) - v(sb);
   });
   const ws = [...weights].sort((a, b) => b.date.localeCompare(a.date));
+  const due = items.filter((it) => ['late', 'due'].includes(careStatus(it, today).state)).length;
   const latest = ws[0];
   const prev = ws[1];
 
@@ -52,6 +53,7 @@ export default function CareView() {
       {items.length === 0 ? (
         <Empty icon="care" title="No care items">Add flea & tick, heartworm, nail trims, baths, brushing and groomer visits.</Empty>
       ) : (
+        <Fold id="care" title="Routine" summary={due ? `${due} due` : 'All caught up'}>
         <ul className="care-list">
           {sorted.map((it) => {
             const st = careStatus(it, today);
@@ -78,15 +80,21 @@ export default function CareView() {
             );
           })}
         </ul>
+        </Fold>
       )}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Weight</h2>
+      <Fold
+        id="weight"
+        card
+        brief
+        title="Weight"
+        summary={latest ? `${latest.lbs} lb` : null}
+        action={
           <button className="btn ghost small" onClick={() => setSheet({ type: 'weight' })}>
             <Icon name="plus" size={16} /> Weigh-in
           </button>
-        </div>
+        }
+      >
         {latest ? (
           <>
             <div className="weight-now">
@@ -101,6 +109,7 @@ export default function CareView() {
             </div>
             <WeightChart weights={ws} />
             <AdultEstimate weights={ws} />
+            <Fold id="weighins" sub start={false} title="Weigh-ins" summary={String(ws.length)}>
             <ul className="weights">
               {ws.slice(0, 12).map((w) => (
                 <li key={w.id}>
@@ -112,11 +121,12 @@ export default function CareView() {
                 </li>
               ))}
             </ul>
+            </Fold>
           </>
         ) : (
           <Empty icon="scale" title="No weigh-ins yet">Weigh him every week or two to watch him grow.</Empty>
         )}
-      </section>
+      </Fold>
 
       <VetRecords />
 

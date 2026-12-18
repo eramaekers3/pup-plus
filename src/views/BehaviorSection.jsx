@@ -66,8 +66,7 @@ export default function BehaviorSection({ adding, onAdded }) {
         <Empty icon="notes" title="No behavior notes yet">The Bad button on Today logs barking, biting and accidents. Add good moments here.</Empty>
       ) : (
         byDay.slice(0, days).map((g) => (
-          <section key={g.day} className="note-day">
-            <h3 className="sub-head">{dayLabel(g.day)}</h3>
+          <Fold key={g.day} sub title={dayLabel(g.day)} summary={`${g.items.length} note${g.items.length === 1 ? '' : 's'}`}>
             {g.items.map((n) => (
               <button key={n.id} className={`note-card${n.type === 'good' ? ' good' : ''}`} onClick={() => setSheet({ existing: n })}>
                 <div className="note-top">
@@ -84,7 +83,7 @@ export default function BehaviorSection({ adding, onAdded }) {
                 )}
               </button>
             ))}
-          </section>
+          </Fold>
         ))
       )}
 

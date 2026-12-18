@@ -1,7 +1,7 @@
 // Shots & vet records: what he's had (kept as history) and what's next (an editable plan).
 //   vetrec { name, type: 'vaccine'|'deworm'|'prevention'|'test'|'exam', date, status: 'given'|'planned', where?, note? }
 import { useState } from 'react';
-import { Icon, Sheet, Field, Seg, Empty } from './ui.jsx';
+import { Icon, Sheet, Field, Seg, Empty, Fold } from './ui.jsx';
 import { put, useKind } from '../store.js';
 import { removeWithUndo } from '../model.js';
 import { pingPartner } from '../lib/push.js';
@@ -49,19 +49,24 @@ export default function VetRecords() {
   };
 
   return (
-    <section className="card">
-      <div className="card-head">
-        <h2>Shots & vet</h2>
+    <>
+    <Fold
+      id="vet"
+      card
+      brief
+      title="Shots & vet"
+      summary={plan.length ? `Next ${shortDate(plan[0].date)}` : null}
+      action={
         <button className="btn ghost small" onClick={() => setSheet({})}>
           <Icon name="plus" size={16} /> Add
         </button>
-      </div>
+      }
+    >
 
       {recs.length === 0 && <Empty icon="pill" title="No records yet">Add shots, dewormers and vet visits, or the plan your vet gave you.</Empty>}
 
       {plan.length > 0 && (
-        <>
-          <h3 className="sub-head">Coming up</h3>
+        <Fold id="vet-plan" sub title="Coming up" summary={String(plan.length)}>
           <ul className="vet-list">
             {plan.map((r) => {
               const late = r.date < dayKey();
@@ -83,12 +88,11 @@ export default function VetRecords() {
               );
             })}
           </ul>
-        </>
+        </Fold>
       )}
 
       {visits.length > 0 && (
-        <>
-          <h3 className="sub-head">History</h3>
+        <Fold id="vet-history" sub start={false} title="History" summary={`${visits.length} visit${visits.length === 1 ? '' : 's'}`}>
           <div className="visits">
             {shown.map((v) => (
               <div key={v.date} className="visit">
@@ -111,11 +115,11 @@ export default function VetRecords() {
               {showAll ? 'Show fewer' : `Show all ${visits.length} visits`}
             </button>
           )}
-        </>
+        </Fold>
       )}
-
-      {sheet && <VetRecSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
-    </section>
+    </Fold>
+    {sheet && <VetRecSheet existing={sheet.existing} onClose={() => setSheet(null)} />}
+    </>
   );
 }
 

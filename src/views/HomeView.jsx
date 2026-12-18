@@ -2,7 +2,7 @@ import { Fragment, useRef, useState } from 'react';
 import { Icon, useNow, Who, Empty } from '../components/ui.jsx';
 import { EventSheet, WeightSheet, BehaviorSheet, PhotoSheet, AddWalkSheet, BadSheet, CrateSheet } from '../components/sheets.jsx';
 import { useKind, useVersion, get } from '../store.js';
-import { ReactionPills, ReactPicker } from '../components/Reactions.jsx';
+import { ReactButton, ReactPicker } from '../components/Reactions.jsx';
 import { heart } from '../reactions.js';
 import { accidentStreak, crateStreak } from '../streaks.js';
 import { nameOf } from '../session.js';
@@ -16,10 +16,19 @@ import { useSkin, useThemePrefs } from '../lib/theme.js';
 import { buttonSpan, orderedParts } from '../lib/homeLayout.js';
 import { dayKey, addDays, dayLabel, clock, ago, hhmmLabel, dur, toMin } from '../lib/dates.js';
 
+// How much of the day's list shows before "Show more".
+const SHOWN = 5;
+
 export default function HomeView() {
   useVersion();
   const now = useNow(15000);
-  const [day, setDay] = useState(dayKey());
+  const [day, pickDay] = useState(dayKey());
+  const [all, setAll] = useState(false);
+  const feedRef = useRef(null);
+  const setDay = (d) => {
+    pickDay(d);
+    setAll(false);
+  };
   const [sheet, setSheet] = useState(null);
   const photoInput = useRef(null);
   const skin = useSkin();
@@ -42,6 +51,13 @@ export default function HomeView() {
   const fedToday = mealsOn(dayKey());
   const events = eventsOn(day);
   const isToday = day === dayKey();
+  // Never a button for just one more.
+  const more = events.length > SHOWN + 1 ? events.length - SHOWN : 0;
+  const toggleAll = () => {
+    setAll(!all);
+    // Back to the top of the list, so folding it doesn't leave you somewhere else on the page.
+    if (all && feedRef.current.getBoundingClientRect().top < 0) feedRef.current.scrollIntoView({ block: 'start' });
+  };
 
   const mealState = (m) => {
     const fed = fedToday.find((f) => f.mealId === m.id);
@@ -189,7 +205,7 @@ export default function HomeView() {
       </section>
     ),
     feed: (
-      <section className="feed">
+      <section className="feed" ref={feedRef}>
         <div className="feed-head">
           <button className="icon-btn" onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
             <Icon name="left" />
@@ -204,10 +220,16 @@ export default function HomeView() {
           <Empty title={isToday ? 'Nothing logged yet today' : 'Nothing logged'}>{isToday ? 'Tap a button above. Your wife’s phone updates right away.' : null}</Empty>
         ) : (
           <ul className="events">
-            {events.map((ev) => (
+            {(more && !all ? events.slice(0, SHOWN) : events).map((ev) => (
               <EventRow key={ev.r.id} ev={ev} onOpen={() => openEvent(ev, setSheet)} />
             ))}
           </ul>
+        )}
+        {more > 0 && (
+          <button className={`show-more${all ? ' open' : ''}`} onClick={toggleAll} aria-expanded={all}>
+            {all ? 'Show less' : `Show ${more} more`}
+            <svg className="fold-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </button>
         )}
         <div className="add-row">
           <button className="btn ghost small" onClick={() => setSheet({ type: 'addwalk' })}>
@@ -398,15 +420,9 @@ function EventRow({ ev, onOpen }) {
         <span className="ev-time">{kind === 'weight' || kind === 'first' ? '' : clock(at)}</span>
         <Who name={nameOf(r.by)} />
       </button>
-      <button className={`react-btn${picking ? ' on' : ''}`} onClick={() => setPicking(!picking)} aria-label={`React to ${text}`}>
-        <svg className="icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="11" cy="12.5" r="7.5" />
-          <path d="M8.3 14.3a3.6 3.6 0 0 0 5.4 0M8.8 10.5v.2M13.2 10.5v.2M19 3.5v5M16.5 6h5" />
-        </svg>
-      </button>
+      <ReactButton target={r} label={text} on={picking} onClick={() => setPicking(!picking)} />
       </div>
       {picking && <ReactPicker target={r} label={text} onDone={() => setPicking(false)} />}
-      <ReactionPills target={r} label={text} />
     </li>
   );
 }

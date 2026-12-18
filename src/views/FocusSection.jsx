@@ -43,6 +43,7 @@ export default function FocusSection() {
   const done = doneFocus();
 
   return (
+    <>
     <Fold
       id="focus"
       title="Priority focus"
@@ -118,9 +119,10 @@ export default function FocusSection() {
         </details>
       )}
 
-      {sheet && sheet.add && <AddFocusSheet onClose={() => setSheet(null)} />}
-      {sheet && sheet.focus && <FocusSheet focus={sheet.focus} onClose={() => setSheet(null)} />}
     </Fold>
+    {sheet && sheet.add && <AddFocusSheet onClose={() => setSheet(null)} />}
+    {sheet && sheet.focus && <FocusSheet focus={sheet.focus} onClose={() => setSheet(null)} />}
+    </>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Seg, Empty } from '../components/ui.jsx';
+import { Seg, Empty, Fold } from '../components/ui.jsx';
 import { Bars, HBars, WeightChart } from '../components/charts.jsx';
 import { useKind, useVersion } from '../store.js';
 import { getSession, nameOf } from '../session.js';
@@ -135,59 +135,41 @@ export default function StatsView() {
       </header>
       <Seg value={range} options={RANGES} onChange={setRange} small />
 
-      <section className="card">
-        <div className="card-head"><h2>When he needs to go</h2></div>
+      <Fold id="p-when" card title="When he needs to go" brief summary={gap ? `every ${dur(gap)}` : null}>
         <Bars tone="potty" values={hours} highlight={peak} />
         <div className="facts">
           <div><b>{(P.length / range).toFixed(1)}</b><small>trips a day</small></div>
           <div><b>{gap ? dur(gap) : '—'}</b><small>usual gap</small></div>
           <div><b>{hours[peak].value ? `${peak % 12 || 12}${peak < 12 ? 'a' : 'p'}` : '—'}</b><small>busiest hour</small></div>
         </div>
-      </section>
+      </Fold>
 
-      <section className="card mini">
-        <div className="card-head"><h2>Potty trips</h2><span className="pill skin-only">{(P.length / range).toFixed(1)} a day</span></div>
+      <Fold id="p-trips" card mini title="Potty trips" pill={<span className="pill skin-only">{(P.length / range).toFixed(1)} a day</span>}>
         <Bars tone="potty" values={tripsByDay} labelEvery={1} />
-      </section>
+      </Fold>
 
       {accTotal > 0 && (
-        <section className="card mini">
-          <div className="card-head">
-            <h2>Accidents inside</h2>
-            <span className="pill">{accTotal}</span>
-          </div>
+        <Fold id="p-accidents" card mini title="Accidents inside" pill={<span className="pill">{accTotal}</span>}>
           <Bars tone="acc" values={accByDay} />
           <p className="muted small">{Math.round((accTotal / P.length) * 100)}% of potty trips were inside.</p>
-        </section>
+        </Fold>
       )}
 
-      <section className="card mini">
-        <div className="card-head">
-          <h2>Signaling</h2>
-          <span className="pill">{sigAll}%</span>
-        </div>
+      <Fold id="p-signal" card mini title="Signaling" pill={<span className="pill">{sigAll}%</span>}>
         <Bars tone="signal" values={sigByDay} unit="%" />
         <p className="muted small">
           Share of trips where he asked to go out.
           {sigEarly != null && sigLate != null ? ` ${sigLate >= sigEarly ? 'Up' : 'Down'} from ${sigEarly}% to ${sigLate}% over this range.` : ''}
         </p>
-      </section>
+      </Fold>
 
-      <section className="card mini">
-        <div className="card-head">
-          <h2>Walks</h2>
-          <span className="pill">{dur(walkTotal)}</span>
-        </div>
+      <Fold id="p-walks" card mini title="Walks" pill={<span className="pill">{dur(walkTotal)}</span>}>
         <Bars tone="walks" values={walkByDay} />
         <p className="muted small">{W.length} walks · {W.length ? dur(walkTotal / W.length) : '0 min'} average</p>
-      </section>
+      </Fold>
 
       {C.length > 0 && (
-        <section className="card">
-          <div className="card-head">
-            <h2>Crate</h2>
-            <span className="pill">{(C.length / range).toFixed(1)} a day</span>
-          </div>
+        <Fold id="p-crate" card title="Crate" pill={<span className="pill">{(C.length / range).toFixed(1)} a day</span>}>
           <Bars tone="crates" values={crateByDay} />
           <div className="facts">
             <div><b>{pct(C, (c) => c.ease === 'easy')}%</b><small>went right in</small></div>
@@ -197,15 +179,11 @@ export default function StatsView() {
           <h3 className="sub-head" style={{ marginTop: 14 }}>Average whining (0 none, 3 a lot)</h3>
           <Bars values={whineByDay} height={80} tone="whine" />
           {easyEarly != null && easyLate != null && <p className="muted small">Going in easily: {easyEarly}% → {easyLate}% over this range.</p>}
-        </section>
+        </Fold>
       )}
 
       {S.length > 0 && (
-        <section className="card">
-          <div className="card-head">
-            <h2>Sleep</h2>
-            <span className="pill">{avgSleep.toFixed(1)}h a day</span>
-          </div>
+        <Fold id="p-sleep" card title="Sleep" pill={<span className="pill">{avgSleep.toFixed(1)}h a day</span>}>
           <Bars values={sleepByDay} unit="h" tone="sleep" />
           <div className="facts">
             <div><b>{avgClock(upTimes)}</b><small>up for the day</small></div>
@@ -213,15 +191,11 @@ export default function StatsView() {
             <div><b>{(nightWakes.length / sleepDaysCount).toFixed(1)}</b><small>night wake-ups</small></div>
           </div>
           <p className="muted small">{(naps.length / sleepDaysCount).toFixed(1)} naps a day · {naps.length ? dur(naps.reduce((a, x) => a + sleepMinutes(x, 0, Infinity), 0) / naps.length) : '0 min'} typical nap</p>
-        </section>
+        </Fold>
       )}
 
       {plan.length > 0 && (
-        <section className="card">
-          <div className="card-head">
-            <h2>Meals</h2>
-            <span className="pill">{planned ? Math.round((onTime / planned) * 100) : 0}% on time</span>
-          </div>
+        <Fold id="p-meals" card title="Meals" pill={<span className="pill">{planned ? Math.round((onTime / planned) * 100) : 0}% on time</span>}>
           {avgTime.length > 0 ? (
             <div className="meal-times">
               {avgTime.map((a) => (
@@ -235,26 +209,23 @@ export default function StatsView() {
           ) : (
             <p className="muted small">Log meals to see how close you are to the schedule.</p>
           )}
-        </section>
+        </Fold>
       )}
 
       {weights.length > 1 && (
-        <section className="card">
-          <div className="card-head"><h2>Growth</h2></div>
+        <Fold id="p-growth" card title="Growth" brief summary={`${[...weights].sort((a, b) => b.date.localeCompare(a.date))[0].lbs} lb`}>
           <WeightChart weights={weights} />
-        </section>
+        </Fold>
       )}
 
       {N.length > 0 && (
-        <section className="card mini">
-          <div className="card-head"><h2>Rough moments</h2><span className="pill skin-only">{N.length}</span></div>
+        <Fold id="p-rough" card mini title="Rough moments" pill={<span className="pill skin-only">{N.length}</span>}>
           <Bars tone="acc" values={notesByDay} />
-        </section>
+        </Fold>
       )}
 
       {who.length > 1 && (
-        <section className="card">
-          <div className="card-head"><h2>Who did what</h2></div>
+        <Fold id="p-who" card title="Who did what">
           <table className="who-table">
             <thead>
               <tr><th></th><th>Potty</th><th>Meals</th><th>Walks</th><th>Care</th></tr>
@@ -265,13 +236,12 @@ export default function StatsView() {
               ))}
             </tbody>
           </table>
-        </section>
+        </Fold>
       )}
       {who.length === 1 && (
-        <section className="card">
-          <div className="card-head"><h2>Logged by you</h2></div>
+        <Fold id="p-who" card title="Logged by you">
           <HBars values={[{ label: 'Potty', value: who[0].potty }, { label: 'Meals', value: who[0].meals }, { label: 'Walks', value: who[0].walks }]} />
-        </section>
+        </Fold>
       )}
     </div>
   );

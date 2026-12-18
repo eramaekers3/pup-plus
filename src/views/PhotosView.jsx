@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Icon, Seg, Empty } from '../components/ui.jsx';
+import { Icon, Seg, Empty, Fold } from '../components/ui.jsx';
 import { PhotoSheet, PhotoViewer, FirstSheet, FIRST_IDEAS } from '../components/sheets.jsx';
 import { useKind } from '../store.js';
 import { nameOf } from '../session.js';
@@ -33,6 +33,13 @@ export default function PhotosView() {
     sessionStorage.setItem('pup.photoTab', t);
   };
   const sorted = [...photos].sort((a, b) => b.at.localeCompare(a.at));
+  // The feed, a month at a time.
+  const months = [];
+  for (const ph of sorted) {
+    const key = dayKey(ph.at).slice(0, 7);
+    if (!months.length || months[months.length - 1].key !== key) months.push({ key, photos: [] });
+    months[months.length - 1].photos.push(ph);
+  }
 
   return (
     <div className="view">
@@ -60,11 +67,15 @@ export default function PhotosView() {
 
       {tab === 'feed' &&
         (sorted.length ? (
-          <div className="photo-feed">
-            {sorted.map((p) => (
-              <FeedPhoto key={p.id} p={p} onOpen={() => setSheet({ type: 'view', photo: p })} />
-            ))}
-          </div>
+          months.map((m) => (
+            <Fold key={m.key} id={`feed-${m.key}`} title={new Date(`${m.key}-15T12:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} summary={`${m.photos.length} photo${m.photos.length === 1 ? '' : 's'}`}>
+              <div className="photo-feed">
+                {m.photos.map((p) => (
+                  <FeedPhoto key={p.id} p={p} onOpen={() => setSheet({ type: 'view', photo: p })} />
+                ))}
+              </div>
+            </Fold>
+          ))
         ) : (
           <Empty icon="camera" title="No photos yet">Every photo either of you adds shows up here.</Empty>
         ))}
@@ -135,6 +146,7 @@ function Weekly({ photos, onAdd, onOpen }) {
       )}
       {playing && <Timelapse photos={weekly} onClose={() => setPlaying(false)} />}
       {weekly.length ? (
+        <Fold id="weekly" title="Week by week" summary={`${weekly.length} photo${weekly.length === 1 ? '' : 's'}`}>
         <div className="weekly-grid">
           {weekly.map((w) => (
             <button key={w.id} className="weekly" onClick={() => onOpen(w)}>
@@ -146,6 +158,7 @@ function Weekly({ photos, onAdd, onOpen }) {
             </button>
           ))}
         </div>
+        </Fold>
       ) : (
         <Empty icon="camera" title="No weekly photos yet">{`Week numbers count ${label === 'of life' ? 'from his birthday' : 'from the day he came home'}.`}</Empty>
       )}
@@ -162,6 +175,7 @@ function Firsts({ firsts, onOpen, onIdea }) {
   return (
     <>
       {sorted.length ? (
+        <Fold id="firsts" title="His firsts" summary={String(sorted.length)}>
         <ol className="firsts">
           {sorted.map((f) => (
             <li key={f.id}>
@@ -179,12 +193,12 @@ function Firsts({ firsts, onOpen, onIdea }) {
             </li>
           ))}
         </ol>
+        </Fold>
       ) : (
         <Empty icon="flag" title="No firsts yet">Tap an idea below or add your own.</Empty>
       )}
       {ideas.length > 0 && (
-        <>
-          <h3 className="sub-head">Ideas</h3>
+        <Fold id="first-ideas" title="Ideas" summary={`${ideas.length} to go`}>
           <div className="chips">
             {ideas.map((t) => (
               <button key={t} className="chip" onClick={() => onIdea(t)}>
@@ -192,7 +206,7 @@ function Firsts({ firsts, onOpen, onIdea }) {
               </button>
             ))}
           </div>
-        </>
+        </Fold>
       )}
     </>
   );
@@ -206,25 +220,28 @@ function Badges() {
   const all = badges();
   const earned = all.filter((b) => b.earned).sort((a, b) => b.earned.localeCompare(a.earned));
   const locked = all.filter((b) => !b.earned).sort((a, b) => b.have / b.need - a.have / a.need);
+  const grid = (list) => (
+    <div className="badge-grid">
+      {list.map((b) => (
+        <div key={b.key} className={`badge ${b.earned ? 'earned' : 'locked'}`}>
+          <span className="b-emo">{b.emoji}</span>
+          <b>{b.name}</b>
+          {b.earned ? (
+            <small>{shortDate(dayKey(b.earned))}</small>
+          ) : (
+            <>
+              <span className="b-bar"><span style={{ width: `${(b.have / b.need) * 100}%` }} /></span>
+              <small>{b.need > 1 ? `${b.have}/${b.need} · ` : ''}{b.how}</small>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  );
   return (
     <>
-      <p className="muted small">{earned.length} of {all.length} earned</p>
-      <div className="badge-grid">
-        {[...earned, ...locked].map((b) => (
-          <div key={b.key} className={`badge ${b.earned ? 'earned' : 'locked'}`}>
-            <span className="b-emo">{b.emoji}</span>
-            <b>{b.name}</b>
-            {b.earned ? (
-              <small>{shortDate(dayKey(b.earned))}</small>
-            ) : (
-              <>
-                <span className="b-bar"><span style={{ width: `${(b.have / b.need) * 100}%` }} /></span>
-                <small>{b.need > 1 ? `${b.have}/${b.need} · ` : ''}{b.how}</small>
-              </>
-            )}
-          </div>
-        ))}
-      </div>
+      {earned.length > 0 && <Fold id="badges-earned" title="Earned" summary={`${earned.length} of ${all.length}`}>{grid(earned)}</Fold>}
+      {locked.length > 0 && <Fold id="badges-locked" title="Still to earn" summary={String(locked.length)}>{grid(locked)}</Fold>}
     </>
   );
 }
