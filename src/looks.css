@@ -382,6 +382,10 @@ button.tile:active { transform: scale(0.96); }
 [data-skin='mist'] .care .care-text small:first-of-type { color: var(--ink); font-weight: 500; }
 [data-skin='mist'] .care .done-btn { position: absolute; right: 9px; top: 50%; width: 50px; height: 50px; margin-top: -25px; border-radius: 50%; border: 0; background: var(--solid); color: var(--on-solid); }
 [data-skin='mist'] .care .done-btn.on { background: var(--good); color: var(--on-good); }
+/* The check sits on top of the row's button. On iPhone each button has an invisible tap layer
+   (lib/haptics.js) at z-index 5; without its own layer above that, a tap on the check landed on
+   the row's layer and opened the item instead of logging it. */
+[data-skin] .care .done-btn { z-index: 6; }
 /* Glow: two to a row, with a ring that fills. */
 [data-skin='glow'] .care-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp); }
 [data-skin='glow'] .care-main {
