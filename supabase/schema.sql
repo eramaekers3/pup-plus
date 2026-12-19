@@ -140,7 +140,7 @@ returns void language sql security definer set search_path = public as $$
                 where them.user_id = s.user_id and me.user_id = auth.uid());
 $$;
 
--- Meal reminders, once each.
+-- Meal and potty reminders, once each.
 create table if not exists public.pup_push_log (
   household_id uuid not null references public.pup_households on delete cascade,
   key          text not null,
@@ -194,6 +194,12 @@ begin
           where mm.household_id = r.hid and s.app = 'pup'), '[]'::jsonb));
     end if;
   end loop;
+
+  -- Potty reminders (see potty_reminders.sql, which must be run before this).
+  begin
+    notes := notes || public.pup_potty_notes();
+  exception when others then raise warning 'pup potty reminders: %', sqlerrm;
+  end;
 
   delete from public.pup_push_log where sent_at < now() - interval '3 days';
   if jsonb_array_length(notes) = 0 then return; end if;

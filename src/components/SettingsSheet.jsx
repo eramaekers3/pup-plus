@@ -214,7 +214,7 @@ function Notifications() {
   return (
     <section className="set-group">
       <h3>Notifications</h3>
-      <p className="muted small">Meal reminders, and a ping when the other person logs something. Per phone.</p>
+      <p className="muted small">Meal and potty reminders, and a ping when the other person logs something. Per phone.</p>
       {!pushSupported() && !isStandalone() ? (
         <p className="note">On iPhone: tap Share → Add to Home Screen, open pup+ from there, then turn these on.</p>
       ) : (
@@ -243,6 +243,37 @@ function Notifications() {
         </button>
       )}
       {err && <p className="error">{err}</p>}
+      <PottyReminders />
     </section>
+  );
+}
+
+/** Shared by both phones: stored on the pup's profile, read by the server (pup_potty_notes). */
+function PottyReminders() {
+  useKind('profile');
+  const r = profile().pottyReminders || {};
+  const on = r.on !== false;
+  const from = r.quietFrom || '23:00';
+  const to = r.quietTo || '06:00';
+  const save = (changes) => saveProfile({ pottyReminders: { on, quietFrom: from, quietTo: to, ...changes } });
+  return (
+    <div className="potty-reminders">
+      <label className="toggle-row">
+        <span>
+          <b>Potty reminders</b>
+          <small>When he’s likely to need to go, from his usual gaps at that time of day, after meals and after naps. A second nudge if nobody logs a trip.</small>
+        </span>
+        <input type="checkbox" checked={on} onChange={(e) => save({ on: e.target.checked })} />
+      </label>
+      {on && (
+        <div className="quiet-row">
+          <span>Quiet from</span>
+          <input className="input time" type="time" value={from} onChange={(e) => e.target.value && save({ quietFrom: e.target.value })} aria-label="Quiet hours start" />
+          <span>to</span>
+          <input className="input time" type="time" value={to} onChange={(e) => e.target.value && save({ quietTo: e.target.value })} aria-label="Quiet hours end" />
+        </div>
+      )}
+      {on && <p className="muted small">No reminders while he’s asleep or crated with nobody home. In quiet hours, only right after he wakes up.</p>}
+    </div>
   );
 }

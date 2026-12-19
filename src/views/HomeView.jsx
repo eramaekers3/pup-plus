@@ -8,8 +8,9 @@ import { accidentStreak, crateStreak } from '../streaks.js';
 import { nameOf } from '../session.js';
 import {
   logPotty, logMeal, logWater, crateLabel, whineLabel, inCrate, endCrate, setCrateAway, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
-  typicalGap, behaviorName,
+  behaviorName,
 } from '../model.js';
+import { pottyPlan, reasonWords } from '../potty.js';
 import TodayHero, { PottyButtons } from '../components/TodayHero.jsx';
 import HomeTiles from '../components/HomeTiles.jsx';
 import { useSkin, useThemePrefs } from '../lib/theme.js';
@@ -49,7 +50,8 @@ export default function HomeView() {
   const lastPotty = lastOf('potty');
   const lastMeal = lastOf('meal');
   const lastWalk = lastOf('walk', (w) => w.end);
-  const gap = typicalGap();
+  const pp = pottyPlan(now);
+  const gap = pp && pp.gapFrom !== 'default' ? pp.gap : null;
   const plan = mealPlan();
   const fedToday = mealsOn(dayKey());
   const events = eventsOn(day);
@@ -67,12 +69,13 @@ export default function HomeView() {
     return { m, fed, late: !fed && toMin(m.time) < new Date(now).getHours() * 60 + new Date(now).getMinutes() };
   };
   const since = (r, key = 'at') => (r ? ago(now - new Date(r[key]).getTime(), true) : '—');
-  const nextPotty = lastPotty && gap ? new Date(new Date(lastPotty.at).getTime() + gap * 60000) : null;
+  const nextPotty = pp && (gap || pp.reason !== 'gap') ? pp.due : null;
+  const why = pp ? reasonWords(pp.reason) : '';
 
   const hint = (gap || nextPotty) && (
     <p className="hint-line">
-      <Icon name="clock" size={16} /> Usually goes every {dur(gap)}
-      {nextPotty && nextPotty > now - 60 * 60000 ? <> · next around <b>{clock(nextPotty.toISOString())}</b></> : null}
+      <Icon name="clock" size={16} /> {gap ? `Usually goes every ${dur(gap)}` : ''}
+      {nextPotty && nextPotty > now - 60 * 60000 ? <>{gap ? ' · next' : 'Next'} around <b>{clock(nextPotty.toISOString())}</b>{why ? ` ${why}` : ''}</> : null}
     </p>
   );
   const took = (r) => ago(now - new Date(r.start).getTime());
@@ -110,7 +113,7 @@ export default function HomeView() {
   // The Today page's parts. Their order, and which ones show, is up to each person.
   const parts = {
     since: skin ? (
-      <TodayHero skin={skin} now={now} last={lastPotty} gap={gap} next={nextPotty}>
+      <TodayHero skin={skin} now={now} last={lastPotty} gap={gap} next={nextPotty} why={why}>
         {!hidden.buttons && <PottyButtons off={off} onLog={logPotty} />}
       </TodayHero>
     ) : (

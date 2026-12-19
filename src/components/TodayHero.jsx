@@ -10,11 +10,11 @@ const dayStart = () => new Date(`${dayKey()}T00:00:00`).getTime();
  * likely need to go, today's trips on one timeline, and the potty buttons (passed in as children).
  * It stays plain on purpose: the only colors are yellow for pee, brown for poop and red for an accident.
  */
-export default function TodayHero({ skin, now, last, gap, next, children }) {
+export default function TodayHero({ skin, now, last, gap, next, why, children }) {
   const ms = last ? now - new Date(last.at).getTime() : null;
-  const left = gap && ms != null ? Math.round(gap - ms / 60000) : null;
+  const left = next && ms != null ? Math.round((next.getTime() - now) / 60000) : null;
   const big = ms != null ? ago(ms) : 'No trips yet';
-  const when = left == null ? (last ? 'Log a few more to see his timing' : 'Tap a button when he goes') : left > 0 ? `Next around ${clock(next.toISOString())}` : 'Probably time to go out';
+  const when = left == null ? (last ? 'Log a few more to see his timing' : 'Tap a button when he goes') : left > 0 ? `Next around ${clock(next.toISOString())}${why ? ` ${why}` : ''}` : 'Probably time to go out';
   const label = last ? 'Since his last potty' : 'Last potty';
   const usual = gap ? `Usually every ${dur(gap)}` : null;
   const all = list('potty');
