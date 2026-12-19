@@ -123,6 +123,7 @@ export function CrateSheet({ onClose }) {
   const [ease, setEase] = useState('easy');
   const [whine, setWhine] = useState(0);
   const [nap, setNap] = useState(false);
+  const [away, setAway] = useState(false);
   const sleeping = !!asleep();
   return (
     <Sheet
@@ -132,14 +133,20 @@ export function CrateSheet({ onClose }) {
         <button
           className="btn primary"
           onClick={() => {
-            logCrate({ ease, whine, nap });
+            logCrate({ ease, whine, nap, away });
             close();
           }}
         >
-          Save
+          Start crate timer
         </button>
       )}
     >
+      <Field label="Are you leaving?" hint="The timer runs until you tap Out of crate. You can switch this if plans change.">
+        <div className="choice-grid two">
+          <button className={`choice${!away ? ' on' : ''}`} onClick={() => setAway(false)}>Staying home</button>
+          <button className={`choice${away ? ' on' : ''}`} onClick={() => setAway(true)}>We’re leaving</button>
+        </div>
+      </Field>
       <Field label="How did he go in?">
         <div className="choice-grid three">
           {CRATE_EASE.map((e) => (
@@ -446,11 +453,14 @@ function CareHistory({ item }) {
 /* ---------- Edit any logged event from the Today feed ---------- */
 export function EventSheet({ ev, onClose }) {
   const { kind, r } = ev;
-  const spans = kind === 'walk' || kind === 'sleep';
-  const timeKey = spans ? 'start' : 'at';
+  const timedCrate = kind === 'crate' && r.timed;
+  const spans = kind === 'walk' || kind === 'sleep' || timedCrate;
+  const timeKey = kind === 'walk' || kind === 'sleep' ? 'start' : 'at';
+  const endKey = timedCrate ? 'out' : 'end';
+  const [away, setAway] = useState(!!r.away);
   const [where, setWhere] = useState(r.where || 'crate');
   const [time, setTime] = useState(toLocalInput(r[timeKey]));
-  const [end, setEnd] = useState(r.end ? toLocalInput(r.end) : '');
+  const [end, setEnd] = useState(r[endKey] ? toLocalInput(r[endKey]) : '');
   const [pee, setPee] = useState(!!r.pee);
   const [poop, setPoop] = useState(!!r.poop);
   const [signaled, setSignaled] = useState(!!r.signaled);
@@ -465,9 +475,9 @@ export function EventSheet({ ev, onClose }) {
     const changes = { [timeKey]: fromLocalInput(time), note: note.trim() || undefined };
     if (kind === 'potty') Object.assign(changes, { pee, poop: poop || !pee, signaled: inside ? false : signaled, inside });
     if (kind === 'meal') Object.assign(changes, { amount, mealId: mealId || undefined });
-    if (spans) changes.end = end ? fromLocalInput(end) : r.end;
+    if (spans) changes[endKey] = end ? fromLocalInput(end) : r[endKey];
     if (kind === 'sleep') changes.where = where;
-    if (kind === 'crate') Object.assign(changes, { ease, whine });
+    if (kind === 'crate') Object.assign(changes, { ease, whine, ...(timedCrate ? { away } : {}) });
     put(kind, { ...r, ...changes });
     close();
   };
@@ -535,6 +545,12 @@ export function EventSheet({ ev, onClose }) {
               <button key={w.id} className={`choice${whine === w.id ? ' on' : ''} whine-${w.id}`} onClick={() => setWhine(w.id)}>{w.name}</button>
             ))}
           </div>
+          {timedCrate && (
+            <div className="choice-grid two">
+              <button className={`choice${!away ? ' on' : ''}`} onClick={() => setAway(false)}>We were home</button>
+              <button className={`choice${away ? ' on' : ''}`} onClick={() => setAway(true)}>We left</button>
+            </div>
+          )}
         </>
       )}
       {kind === 'sleep' && (
@@ -544,9 +560,9 @@ export function EventSheet({ ev, onClose }) {
           ))}
         </div>
       )}
-      <TimeField label={kind === 'sleep' ? 'Fell asleep' : spans ? 'Started' : 'Time'} value={time} onChange={setTime} />
+      <TimeField label={kind === 'sleep' ? 'Fell asleep' : timedCrate ? 'Went in' : spans ? 'Started' : 'Time'} value={time} onChange={setTime} />
       {spans && (
-        <TimeField label={kind === 'sleep' ? 'Woke up' : 'Ended'} value={end} onChange={setEnd} empty="Still going" />
+        <TimeField label={kind === 'sleep' ? 'Woke up' : timedCrate ? 'Came out' : 'Ended'} value={end} onChange={setEnd} empty={timedCrate ? 'Still in' : 'Still going'} />
       )}
       <Field label="Note">
         <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />

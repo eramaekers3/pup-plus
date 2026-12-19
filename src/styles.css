@@ -330,12 +330,20 @@ textarea.input { resize: vertical; }
 
 .choice-grid { display: grid; gap: 6px; }
 .choice-grid.three { grid-template-columns: repeat(3, 1fr); }
+.choice-grid.two { grid-template-columns: repeat(2, 1fr); }
 .choice-grid.four { grid-template-columns: repeat(4, 1fr); }
 .choice { border: 1px solid var(--line); background: var(--raised); color: var(--ink); border-radius: 14px; padding: 12px 6px; font-weight: 800; font-size: 14px; line-height: 1.2; }
 .choice.on { background: var(--paw); color: var(--paw-ink); border-color: transparent; animation: hop 0.3s var(--spring) both; }
 .choice.on.ease-easy, .choice.on.whine-0 { background: var(--good); color: #fff; }
 .choice.on.ease-fought, .choice.on.whine-3 { background: var(--bad); color: #fff; }
 .q-crate .icon, .ev-crate .ev-icon { color: #c49a6c; }
+.q-crate.on { background: #8a6236; color: #fff; border-color: transparent; box-shadow: 0 4px 0 #5a3e20; }
+.q-crate.on .icon { color: #fff; }
+.walk-banner.crate-banner { border-color: #c49a6c; }
+.crate-banner > div { cursor: pointer; }
+.crate-banner > .icon { color: #c49a6c; }
+.crate-banner .btn.primary { background: #a57746; color: #fff; box-shadow: 0 3px 0 #5a3e20; }
+.crate-banner .btn.ghost { white-space: nowrap; }
 
 /* ---------- Care ---------- */
 .care-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

@@ -3,7 +3,7 @@ import { Seg, Empty, Fold } from '../components/ui.jsx';
 import { Bars, HBars, WeightChart } from '../components/charts.jsx';
 import { useKind, useVersion } from '../store.js';
 import { getSession, nameOf } from '../session.js';
-import { typicalGap, mealPlan, sleepMinutes } from '../model.js';
+import { typicalGap, mealPlan, sleepMinutes, crateMinutes } from '../model.js';
 import { dayKey, addDays, fromKey, dur, hhmmLabel } from '../lib/dates.js';
 
 const RANGES = [
@@ -95,6 +95,13 @@ export default function StatsView() {
   const pct = (list, f) => (list.length ? Math.round((list.filter(f).length / list.length) * 100) : null);
   const easyEarly = pct(C.filter((c) => dayKey(c.at) < days[half]), (c) => c.ease === 'easy');
   const easyLate = pct(C.filter((c) => dayKey(c.at) >= days[half]), (c) => c.ease === 'easy');
+  // Timed stays: how long, and how long he manages with nobody home.
+  const timed = C.filter((c) => c.timed && c.out);
+  const avgMin = (l) => (l.length ? l.reduce((a, c) => a + crateMinutes(c), 0) / l.length : null);
+  const homeAvg = avgMin(timed.filter((c) => !c.away));
+  const awayAvg = avgMin(timed.filter((c) => c.away));
+  const longestAway = timed.filter((c) => c.away).reduce((m, c) => Math.max(m, crateMinutes(c)), 0);
+  const crateMinByDay = days.map((k, i) => ({ label: dayLbl(k, i), value: Math.round(timed.filter((c) => dayKey(c.at) === k).reduce((a, c) => a + crateMinutes(c), 0)) }));
 
   // Meals on schedule.
   const plan = mealPlan();
@@ -179,6 +186,18 @@ export default function StatsView() {
           <h3 className="sub-head" style={{ marginTop: 14 }}>Average whining (0 none, 3 a lot)</h3>
           <Bars values={whineByDay} height={80} tone="whine" />
           {easyEarly != null && easyLate != null && <p className="muted small">Going in easily: {easyEarly}% → {easyLate}% over this range.</p>}
+          {timed.length > 0 && (
+            <>
+              <h3 className="sub-head" style={{ marginTop: 14 }}>Minutes in the crate</h3>
+              <Bars values={crateMinByDay} height={80} tone="crates" />
+              <div className="facts">
+                <div><b>{homeAvg != null ? dur(homeAvg) : '—'}</b><small>average, you home</small></div>
+                <div><b>{awayAvg != null ? dur(awayAvg) : '—'}</b><small>average, you left</small></div>
+                <div><b>{longestAway ? dur(longestAway) : '—'}</b><small>longest alone</small></div>
+              </div>
+              <p className="muted small">{timed.filter((c) => c.away).length} of {timed.length} timed stays with nobody home.</p>
+            </>
+          )}
         </Fold>
       )}
 

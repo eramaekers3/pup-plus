@@ -16,7 +16,7 @@ export default function HomeTiles({ off, meals, walk, sleep, small }) {
       {small.length > 0 && (
         <div className="rounds">
           {small.map((b) => (
-            <button key={b.id} className={`rd-${b.id}`} onClick={b.onTap}>
+            <button key={b.id} className={`rd-${b.id}${b.on ? ' on' : ''}`} onClick={b.onTap}>
               <span><Icon name={b.icon} size={23} /></span>
               {b.name}
             </button>

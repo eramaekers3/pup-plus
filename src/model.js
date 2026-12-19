@@ -56,7 +56,9 @@ export function logMeal({ mealId, at = now(), amount } = {}) {
   return logged(rec, `${label} logged`, [`fed ${pupName()}`, `${label}${m && m.amount ? ` · ${m.amount}` : ''}`]);
 }
 /* ---------- Crate ----------
-   crate { at, ease: 'easy'|'coaxed'|'fought', whine: 0–3 } */
+   crate { at, ease: 'easy'|'coaxed'|'fought', whine: 0–3, timed?, out?, away? }
+   at = went in. Timed ones (logged since the crate timer) also have `out` when he came out
+   (missing = in the crate right now, both phones see it) and `away` = nobody was home. */
 export const CRATE_EASE = [
   { id: 'easy', name: 'Went right in', short: 'right in' },
   { id: 'coaxed', name: 'Needed coaxing', short: 'coaxed' },
@@ -68,14 +70,45 @@ export const CRATE_WHINE = [
   { id: 2, name: 'Some', long: 'Whined some' },
   { id: 3, name: 'A lot', long: 'Whined a lot' },
 ];
-export const crateLabel = (c) => `Crate · ${(CRATE_EASE.find((e) => e.id === c.ease) || CRATE_EASE[0]).short}`;
+const easeOf = (c) => CRATE_EASE.find((e) => e.id === c.ease) || CRATE_EASE[0];
+/** Minutes in the crate (to now if he's still in). Null for old entries that weren't timed. */
+export const crateMinutes = (c) => (c.timed ? Math.max(0, ((c.out ? new Date(c.out) : new Date()) - new Date(c.at)) / 60000) : null);
+export const crateLabel = (c) => {
+  if (c.timed && !c.out) return 'In the crate';
+  if (c.timed) return `Crate · ${dur(crateMinutes(c))}`;
+  return `Crate · ${easeOf(c).short}`;
+};
 export const whineLabel = (w) => (CRATE_WHINE.find((x) => x.id === (w || 0)) || CRATE_WHINE[0]).long;
-export function logCrate({ ease, whine, nap }) {
-  const rec = put('crate', { at: now(), ease, whine });
+export const awayLabel = (c) => (c.away ? 'We left' : 'We were home');
+/** The crate stay going on right now. One left open for over a day is treated as forgotten. */
+export const inCrate = () =>
+  list('crate').find((c) => c.timed && !c.out && Date.now() - new Date(c.at).getTime() < 24 * 3600000) || null;
+export function logCrate({ ease, whine, nap, away }) {
+  const rec = put('crate', { at: now(), ease, whine, timed: true, away: !!away });
   const down = nap && !asleep() ? put('sleep', { start: rec.at, where: 'crate' }) : null;
-  logged(rec, crateLabel(rec), [`put ${pupName()} in the crate`, `${(CRATE_EASE.find((e) => e.id === ease) || CRATE_EASE[0]).name} · ${whineLabel(whine).toLowerCase()}`], null, down ? [[down.id, 'start']] : undefined);
+  const label = away ? 'In the crate · you left' : 'In the crate';
+  logged(rec, label, [`put ${pupName()} in the crate`, `${easeOf(rec).name} · ${away ? 'nobody home' : whineLabel(whine).toLowerCase()}`], null, down ? [[down.id, 'start']] : undefined);
   return rec;
 }
+/** He's out. Also wakes him if he was napping in the crate. */
+export function endCrate(c) {
+  const rec = put('crate', { ...c, out: now() });
+  const nap = asleep();
+  const woke = nap && nap.where === 'crate' ? put('sleep', { ...nap, end: rec.out }) : null;
+  const min = crateMinutes(rec);
+  toast((r) => `Out of the crate · ${dur(crateMinutes(r))}`, {
+    undo: () => {
+      put('crate', { ...rec, out: undefined });
+      if (woke) put('sleep', { ...woke, end: undefined });
+    },
+    action: { label: 'Took out', run: () => logPotty({ pee: true }) },
+    when: { id: rec.id, key: 'out', also: woke ? [[woke.id, 'end']] : undefined },
+  });
+  pingPartner(`${pupName()} is out of the crate`, `${dur(min)}${rec.away ? ' · home alone' : ''} · ${myName()}`, 'crate');
+  return rec;
+}
+/** Switch "we left" on a stay in progress (left after putting him in, or got home). */
+export const setCrateAway = (c, away) => patch(c.id, { away });
 
 export const logTreat = (note = '') => logged(put('treat', { at: now(), note }), 'Treat logged', null);
 export const logWater = () => logged(put('water', { at: now() }), 'Water refilled', null);

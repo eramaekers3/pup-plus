@@ -7,7 +7,7 @@ import { heart } from '../reactions.js';
 import { accidentStreak, crateStreak } from '../streaks.js';
 import { nameOf } from '../session.js';
 import {
-  logPotty, logMeal, logWater, crateLabel, whineLabel, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
+  logPotty, logMeal, logWater, crateLabel, whineLabel, inCrate, endCrate, setCrateAway, startWalk, endWalk, activeWalk, asleep, startSleep, endSleep, nextMeal, mealPlan, mealsOn, eventsOn, lastOf,
   typicalGap, behaviorName,
 } from '../model.js';
 import TodayHero, { PottyButtons } from '../components/TodayHero.jsx';
@@ -38,8 +38,11 @@ export default function HomeView() {
   const span = (id) => ({ gridColumn: `span ${buttonSpan(id, off)}` });
   useKind('walk');
   useKind('sleep');
+  useKind('crate');
 
   const walk = activeWalk();
+  const crated = inCrate();
+  const crateTap = () => (crated ? endCrate(crated) : setSheet({ type: 'crate' }));
   const nap = asleep();
   const lastSleep = lastOf('sleep', (x) => x.end);
   const next = nextMeal();
@@ -96,7 +99,7 @@ export default function HomeView() {
             : { icon: 'moon', label: lastSleep ? 'Awake' : 'Sleep', value: lastSleep ? since(lastSleep, 'end') : 'None yet', sub: 'Tap when he sleeps', onTap: () => startSleep() }
         }
         small={[
-          { id: 'crate', name: 'Crate', icon: 'crate', onTap: () => setSheet({ type: 'crate' }) },
+          { id: 'crate', name: crated ? 'Out' : 'Crate', icon: crated ? 'stop' : 'crate', on: !!crated, onTap: crateTap },
           { id: 'water', name: 'Water', icon: 'water', onTap: () => logWater() },
           { id: 'photo', name: 'Photo', icon: 'camera', onTap: () => photoInput.current.click() },
           { id: 'bad', name: 'Bad', icon: 'alert', onTap: () => setSheet({ type: 'bad' }) },
@@ -159,9 +162,9 @@ export default function HomeView() {
             </button>
           )}
           {!off.crate && (
-            <button className="q sm q-crate" style={span('crate')} onClick={() => setSheet({ type: 'crate' })}>
-              <Icon name="crate" size={24} />
-              <span>Crate</span>
+            <button className={`q sm q-crate${crated ? ' on' : ''}`} style={span('crate')} onClick={crateTap}>
+              <Icon name={crated ? 'stop' : 'crate'} size={24} />
+              <span>{crated ? 'Out' : 'Crate'}</span>
             </button>
           )}
           {!off.water && (
@@ -271,6 +274,22 @@ export default function HomeView() {
         </div>
       )}
 
+      {crated && (
+        <div className="walk-banner crate-banner">
+          <Icon name="crate" size={20} />
+          <div onClick={() => setSheet({ type: 'event', ev: { kind: 'crate', r: crated } })}>
+            <b>In the crate · {ago(now - new Date(crated.at).getTime())}</b>
+            <small>Since {clock(crated.at)} · {crated.away ? 'nobody home' : 'you’re home'} · {nameOf(crated.by)}</small>
+          </div>
+          <button className="btn ghost small" onClick={() => setCrateAway(crated, !crated.away)}>
+            {crated.away ? 'We’re back' : 'We left'}
+          </button>
+          <button className="btn primary small" onClick={() => endCrate(crated)}>
+            <Icon name="stop" size={16} /> Out
+          </button>
+        </div>
+      )}
+
       {orderedParts(prefs.order, skin)
         .filter((p) => !hidden[p.id])
         .map((p) => <Fragment key={p.id}>{parts[p.id]}</Fragment>)}
@@ -362,7 +381,9 @@ function EventRow({ ev, onOpen }) {
   } else if (kind === 'crate') {
     icon = 'crate';
     text = crateLabel(r);
-    sub = whineLabel(r.whine);
+    sub = r.timed
+      ? [`${clock(r.at)}${r.out ? `–${clock(r.out)}` : ''}`, r.away ? 'we left' : 'home', r.whine ? whineLabel(r.whine).toLowerCase() : ''].filter(Boolean).join(' · ')
+      : whineLabel(r.whine);
   } else if (kind === 'sleep') {
     icon = 'moon';
     text = r.end ? `Slept ${dur((new Date(r.end) - new Date(r.start)) / 60000)}` : 'Sleeping';

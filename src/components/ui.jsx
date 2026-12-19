@@ -264,7 +264,7 @@ export function Toast() {
   const at = rec && rec[t.when.key];
   // Each tap goes back that much more, so −5 twice is 10 minutes ago.
   const back = (min) => {
-    const to = shiftTime(at, -min, t.when.key === 'end' ? rec.start : undefined);
+    const to = shiftTime(at, -min, t.when.key === 'end' ? rec.start : t.when.key === 'out' ? rec.at : undefined);
     patch(rec.id, { [t.when.key]: to });
     for (const [id, key] of t.when.also || []) if (get(id)) patch(id, { [key]: to });
     holdToast();
