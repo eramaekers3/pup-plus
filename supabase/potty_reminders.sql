@@ -1,5 +1,5 @@
 /* ---------- Potty reminders ----------
-   When is Remi likely to need to go out? Learned from the last two weeks of logs:
+   When is Remi likely to need to go out to pee? (Poop-only trips don't count.) Learned from the last two weeks of logs:
      · the usual gap between trips around this time of day (±90 min), ignoring gaps a nap reset
      · how long after eating he usually goes (a meal since his last trip)
      · going right after waking (a nap that ended since his last trip)
@@ -25,7 +25,7 @@ begin
   if v_tz is null then return null; end if;
 
   select max((data->>'at')::timestamptz) into v_last from public.pup_records
-  where household_id = p_hid and kind = 'potty' and not deleted and (data->>'at')::timestamptz <= p_at;
+  where household_id = p_hid and kind = 'potty' and not deleted and coalesce((data->>'pee')::boolean, true) and (data->>'at')::timestamptz <= p_at;
   if v_last is null then return null; end if;
 
   select exists (select 1 from public.pup_records where household_id = p_hid and kind = 'sleep' and not deleted
@@ -41,7 +41,7 @@ begin
   -- The usual gap, around this time of day.
   with trips as (
     select (data->>'at')::timestamptz t from public.pup_records
-    where household_id = p_hid and kind = 'potty' and not deleted
+    where household_id = p_hid and kind = 'potty' and not deleted and coalesce((data->>'pee')::boolean, true)
       and (data->>'at')::timestamptz between p_at - interval '14 days' and p_at
   ), wakes as (
     select (data->>'end')::timestamptz w from public.pup_records
@@ -61,7 +61,7 @@ begin
     v_src := 'all';
     with trips as (
       select (data->>'at')::timestamptz t from public.pup_records
-      where household_id = p_hid and kind = 'potty' and not deleted
+      where household_id = p_hid and kind = 'potty' and not deleted and coalesce((data->>'pee')::boolean, true)
         and (data->>'at')::timestamptz between p_at - interval '14 days' and p_at
     ), g as (select t, lead(t) over (order by t) nt from trips)
     select percentile_cont(0.5) within group (order by extract(epoch from nt - t) / 60), count(*) into v_gap, v_n
@@ -76,7 +76,7 @@ begin
     where household_id = p_hid and kind = 'meal' and not deleted and (data->>'at')::timestamptz between p_at - interval '14 days' and p_at
   ), d as (
     select (select min(extract(epoch from (p.data->>'at')::timestamptz - meals.t) / 60) from public.pup_records p
-            where p.household_id = p_hid and p.kind = 'potty' and not p.deleted
+            where p.household_id = p_hid and p.kind = 'potty' and not p.deleted and coalesce((p.data->>'pee')::boolean, true)
               and (p.data->>'at')::timestamptz > meals.t and (p.data->>'at')::timestamptz < meals.t + interval '2 hours') m
     from meals
   )
@@ -89,7 +89,7 @@ begin
       and (data->>'end')::timestamptz between p_at - interval '14 days' and p_at
   ), d as (
     select (select min(extract(epoch from (p.data->>'at')::timestamptz - wakes.t) / 60) from public.pup_records p
-            where p.household_id = p_hid and p.kind = 'potty' and not p.deleted
+            where p.household_id = p_hid and p.kind = 'potty' and not p.deleted and coalesce((p.data->>'pee')::boolean, true)
               and (p.data->>'at')::timestamptz >= wakes.t and (p.data->>'at')::timestamptz < wakes.t + interval '1 hour') m
     from wakes
   )

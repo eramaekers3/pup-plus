@@ -47,7 +47,7 @@ export default function HomeView() {
   const nap = asleep();
   const lastSleep = lastOf('sleep', (x) => x.end);
   const next = nextMeal();
-  const lastPotty = lastOf('potty');
+  const lastPee = lastOf('potty', (r) => r.pee);
   const lastMeal = lastOf('meal');
   const lastWalk = lastOf('walk', (w) => w.end);
   const pp = pottyPlan(now);
@@ -113,12 +113,12 @@ export default function HomeView() {
   // The Today page's parts. Their order, and which ones show, is up to each person.
   const parts = {
     since: skin ? (
-      <TodayHero skin={skin} now={now} last={lastPotty} gap={gap} next={nextPotty} why={why}>
+      <TodayHero skin={skin} now={now} last={lastPee} gap={gap} next={nextPotty} why={why}>
         {!hidden.buttons && <PottyButtons off={off} onLog={logPotty} />}
       </TodayHero>
     ) : (
       <div className="since four">
-        <div><small>Potty</small><b>{since(lastPotty)}</b></div>
+        <div><small>Pee</small><b>{since(lastPee)}</b></div>
         <div><small>Meal</small><b>{since(lastMeal)}</b></div>
         <div><small>Walk</small><b>{walk ? 'now' : since(lastWalk, 'end')}</b></div>
         <div className={nap ? 'zz' : ''}><small>{nap ? 'Asleep' : 'Awake'}</small><b>{nap ? ago(now - new Date(nap.start).getTime(), true) : since(lastSleep, 'end')}</b></div>

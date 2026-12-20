@@ -1,4 +1,4 @@
-// When he'll likely need to go out next. Mirrors pup_potty_plan in supabase/potty_reminders.sql
+// When he'll likely need to go out next, counted from pee trips (the main timer is since his last pee). Mirrors pup_potty_plan in supabase/potty_reminders.sql
 // (the reminders come from there), so the Today page and the notifications agree:
 //   · the usual gap between trips around this time of day (±90 min), skipping gaps a nap reset
 //   · how long after eating he usually goes, if he's eaten since his last trip
@@ -24,8 +24,8 @@ const minOfDay = (t) => {
 /** { due: Date, reason: 'gap'|'meal'|'wake', gap, last, mealDelay, wakeDelay } or null. */
 export function pottyPlan(at = Date.now()) {
   const from = at - 14 * DAY;
-  const trips = list('potty').map((p) => ms(p.at)).filter((t) => t <= at && t >= from).sort((a, b) => a - b);
-  const lastAll = list('potty').map((p) => ms(p.at)).filter((t) => t <= at);
+  const trips = list('potty').filter((p) => p.pee).map((p) => ms(p.at)).filter((t) => t <= at && t >= from).sort((a, b) => a - b);
+  const lastAll = list('potty').filter((p) => p.pee).map((p) => ms(p.at)).filter((t) => t <= at);
   if (!lastAll.length) return null;
   const last = Math.max(...lastAll);
   const wakes = list('sleep').filter((s) => s.end).map((s) => ms(s.end)).filter((t) => t <= at);
