@@ -19,6 +19,7 @@ export function PawMark({ size = 30, color }) {
 }
 
 const P = {
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
   house: <><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-7.8Z" /></>,
   home: <><path d="M4 11.2 12 4.5l8 6.7V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19v-7.8Z" /><path d="M9.5 20.5v-5.5h5v5.5" /></>,
   care: <><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2Z" /><path d="M12 10.5v5M9.5 13h5" /></>,
@@ -73,7 +74,8 @@ export function Icon({ name, size = 20 }) {
 // How many sheets are open; the page stays held until the last one closes.
 let openSheets = 0;
 
-export function Sheet({ title, onClose, children, actions }) {
+/** onBack: for a page inside a sheet. Shows a back button where the close button goes. */
+export function Sheet({ title, onClose, onBack, children, actions }) {
   const [leaving, setLeaving] = useState(false);
   const close = () => {
     setLeaving(true);
@@ -111,10 +113,10 @@ export function Sheet({ title, onClose, children, actions }) {
       <div className="sheet" ref={ref} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head" onTouchStart={onStart} onTouchMove={onMove} onTouchEnd={onEnd}>
           <span className="grab" />
-          <h2>{title}</h2>
-          <button className="icon-btn" onClick={close} aria-label="Close">
-            <Icon name="x" />
+          <button className="icon-btn" onClick={onBack || close} aria-label={onBack ? 'Back' : 'Close'}>
+            <Icon name={onBack ? 'left' : 'x'} />
           </button>
+          <h2>{title}</h2>
         </div>
         <div className="sheet-body">{typeof children === 'function' ? children(close) : children}</div>
         {actions && <div className="sheet-actions">{typeof actions === 'function' ? actions(close) : actions}</div>}

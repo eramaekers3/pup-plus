@@ -5,7 +5,7 @@ import { useSession, renamePup, setMyName, signOut } from '../session.js';
 import { profile, saveProfile, removeWithUndo } from '../model.js';
 import { useThemePrefs } from '../lib/theme.js';
 import { lookById } from '../lib/looks.js';
-import CustomizeSheet from './CustomizeSheet.jsx';
+import CustomizePage from './CustomizeSheet.jsx';
 import { enablePush, disablePush, currentSubscription, pushSupported, isStandalone } from '../lib/push.js';
 import { uploadPhoto } from '../lib/photos.js';
 import { Thumb } from '../views/PhotosView.jsx';
@@ -28,146 +28,162 @@ export default function SettingsSheet({ onClose }) {
   const status = useSyncStatus();
   const avatarInput = useRef(null);
   const [busy, setBusy] = useState(false);
-  const [customizing, setCustomizing] = useState(false);
+  const [page, setPage] = useState(null);
+  const top = useRef(null);
+  const go = (id) => {
+    setPage(id);
+    const body = top.current && top.current.closest('.sheet-body');
+    if (body) body.scrollTop = 0;
+  };
 
+  // What the fields held when they were last saved. Only what you changed is sent, so an edit made
+  // on the other phone meanwhile isn't undone.
+  const saved = useRef({ birthday, homeDate, breed, vet, food, pup, me });
   const saveAll = async () => {
-    saveProfile({ birthday: birthday || undefined, homeDate: homeDate || undefined, breed: breed.trim(), vet: vet.trim(), food: food.trim() });
+    const now = { birthday, homeDate, breed: breed.trim(), vet: vet.trim(), food: food.trim(), pup: pup.trim(), me: me.trim() };
+    const was = saved.current;
+    saved.current = now;
+    const changed = ['birthday', 'homeDate', 'breed', 'vet', 'food'].filter((k) => now[k] !== was[k]);
+    if (changed.length) saveProfile(Object.fromEntries(changed.map((k) => [k, k === 'birthday' || k === 'homeDate' ? now[k] || undefined : now[k]])));
     try {
-      if (pup.trim() && pup.trim() !== s.household.name) await renamePup(pup.trim());
-      if (me.trim() !== (meRow.display_name || '')) await setMyName(me.trim());
+      if (now.pup && now.pup !== was.pup) await renamePup(now.pup);
+      if (now.me !== was.me) await setMyName(now.me);
     } catch (e) {
+      saved.current = { ...now, pup: was.pup, me: was.me };
       toast(e.message);
     }
   };
 
+  const meals = useKind('mealplan').length;
+  const PAGES = [
+    { id: 'pup', icon: 'paw', title: s.household.name, note: 'Photo, birthday, breed, food and vet' },
+    { id: 'meals', icon: 'bowl', title: 'Meals', note: meals ? `${meals} a day, with reminders` : 'Set his meal times' },
+    { id: 'people', icon: 'people', title: 'People', note: s.members.map((m) => m.display_name).filter(Boolean).join(', ') || 'Your name and the join code' },
+    { id: 'look', icon: 'sun', title: 'Look', note: `${lookById(theme.look).name}, just for you` },
+    { id: 'notifications', icon: 'bell', title: 'Notifications', note: 'Meals, potty and each other' },
+  ];
+  const here = PAGES.find((x) => x.id === page);
+
   return (
     <Sheet
-      title="Settings"
-      onClose={onClose}
-      actions={(close) => (
-        <button
-          className="btn primary"
-          onClick={async () => {
-            await saveAll();
-            close();
-          }}
-        >
-          Done
-        </button>
-      )}
+      title={here ? here.title : 'Settings'}
+      onClose={() => { saveAll(); onClose(); }}
+      onBack={here && (() => { saveAll(); go(null); })}
     >
-      <section className="set-group">
-        <h3>Pup</h3>
-        <div className="avatar-row">
-          <button className="avatar big" onClick={() => avatarInput.current.click()} aria-label="Change his photo">
-            {p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <Icon name="camera" size={24} />}
-          </button>
-          <input
-            ref={avatarInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={async (e) => {
-              const f = e.target.files && e.target.files[0];
-              e.target.value = '';
-              if (!f) return;
-              setBusy(true);
-              try {
-                const { path } = await uploadPhoto(s.household.id, f);
-                saveProfile({ photoPath: path });
-              } catch (err) {
-                toast(err.message);
-              }
-              setBusy(false);
-            }}
-          />
-          <div className="grow">
-            <Field label="Name">
-              <input className="input" value={pup} onChange={(e) => setPup(e.target.value)} />
+      <div ref={top} key={page || 'menu'} className="set-page">
+        {!here && (
+          <>
+            <ul className="set-menu">
+              {PAGES.map((x) => (
+                <li key={x.id}>
+                  <button onClick={() => go(x.id)}>
+                    <Icon name={x.icon} size={21} />
+                    <span><b>{x.title}</b><small>{x.note}</small></span>
+                    <Icon name="right" size={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          <section className="set-group">
+            <p className="muted small">
+              {s.user.email} · {status === 'error' ? 'sync trouble, retrying' : status === 'offline' ? 'offline, will sync later' : 'synced'}
+            </p>
+            <button className="btn ghost danger" onClick={() => signOut()}>
+              Sign out
+            </button>
+          </section>
+          </>
+        )}
+        {page === 'pup' && (
+          <section className="set-group">
+            <div className="avatar-row">
+              <button className="avatar big" onClick={() => avatarInput.current.click()} aria-label="Change his photo">
+                {p.photoPath ? <Thumb path={p.photoPath} className="avatar-img" /> : <Icon name="camera" size={24} />}
+              </button>
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={async (e) => {
+                  const f = e.target.files && e.target.files[0];
+                  e.target.value = '';
+                  if (!f) return;
+                  setBusy(true);
+                  try {
+                    const { path } = await uploadPhoto(s.household.id, f);
+                    saveProfile({ photoPath: path });
+                  } catch (err) {
+                    toast(err.message);
+                  }
+                  setBusy(false);
+                }}
+              />
+              <div className="grow">
+                <Field label="Name">
+                  <input className="input" value={pup} onChange={(e) => setPup(e.target.value)} />
+                </Field>
+                {busy && <small className="muted">Uploading…</small>}
+              </div>
+            </div>
+            <div className="two">
+              <Field label="Birthday" hint={birthday ? ageLabel(birthday) : undefined}>
+                <input className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
+              </Field>
+              <Field label="Came home">
+                <input className="input" type="date" value={homeDate} onChange={(e) => setHomeDate(e.target.value)} />
+              </Field>
+            </div>
+            <Field label="Breed">
+              <input className="input" value={breed} onChange={(e) => setBreed(e.target.value)} />
             </Field>
-            {busy && <small className="muted">Uploading…</small>}
-          </div>
-        </div>
-        <div className="two">
-          <Field label="Birthday" hint={birthday ? ageLabel(birthday) : undefined}>
-            <input className="input" type="date" value={birthday} onChange={(e) => setBirthday(e.target.value)} />
-          </Field>
-          <Field label="Came home">
-            <input className="input" type="date" value={homeDate} onChange={(e) => setHomeDate(e.target.value)} />
-          </Field>
-        </div>
-        <Field label="Breed">
-          <input className="input" value={breed} onChange={(e) => setBreed(e.target.value)} />
-        </Field>
-        <Field label="Food">
-          <input className="input" placeholder="Brand and formula" value={food} onChange={(e) => setFood(e.target.value)} />
-        </Field>
-        <Field label="Vet">
-          <input className="input" placeholder="Clinic and phone" value={vet} onChange={(e) => setVet(e.target.value)} />
-        </Field>
-      </section>
-
-      <MealSchedule />
-
-      <section className="set-group">
-        <h3>People</h3>
-        <Field label="Your name" hint="Shown on everything you log">
-          <input className="input" value={me} onChange={(e) => setMe(e.target.value)} placeholder="Ethan" />
-        </Field>
-        <ul className="members">
-          {s.members.map((m) => (
-            <li key={m.user_id}>
-              <span className="who">{(m.display_name || '?').slice(0, 1).toUpperCase()}</span>
-              <b>{m.display_name || 'No name yet'}</b>
-              {m.user_id === s.user.id && <small className="muted">you</small>}
-            </li>
-          ))}
-        </ul>
-        <div className="join-code">
-          <div>
-            <small>Join code</small>
-            <b>{s.household.join_code}</b>
-          </div>
-          <button
-            className="btn ghost small"
-            onClick={async () => {
-              const text = `Join ${s.household.name} on pup+: open ${location.origin}, make an account, tap “Join with a code” and enter ${s.household.join_code}`;
-              if (navigator.share) navigator.share({ text }).catch(() => {});
-              else {
-                await navigator.clipboard.writeText(text);
-                toast('Invite copied');
-              }
-            }}
-          >
-            Share invite
-          </button>
-        </div>
-      </section>
-
-      <section className="set-group">
-        <h3>Look</h3>
-        <p className="muted small">Just for you. Everyone picks their own.</p>
-        <button className="cus-open" onClick={() => setCustomizing(true)}>
-          <span>
-            <b>Customize</b>
-            <small>{lookById(theme.look).name} look, colors, fonts, spacing and your Today page</small>
-          </span>
-          <Icon name="right" size={18} />
-        </button>
-      </section>
-
-      <Notifications />
-
-      <section className="set-group">
-        <h3>Account</h3>
-        <p className="muted small">
-          {s.user.email} · {status === 'error' ? 'sync trouble, retrying' : status === 'offline' ? 'offline, will sync later' : 'synced'}
-        </p>
-        <button className="btn ghost danger" onClick={() => signOut()}>
-          Sign out
-        </button>
-      </section>
-      {customizing && <CustomizeSheet onClose={() => setCustomizing(false)} />}
+            <Field label="Food">
+              <input className="input" placeholder="Brand and formula" value={food} onChange={(e) => setFood(e.target.value)} />
+            </Field>
+            <Field label="Vet">
+              <input className="input" placeholder="Clinic and phone" value={vet} onChange={(e) => setVet(e.target.value)} />
+            </Field>
+          </section>
+        )}
+        {page === 'meals' && <MealSchedule />}
+        {page === 'people' && (
+          <section className="set-group">
+            <Field label="Your name" hint="Shown on everything you log">
+              <input className="input" value={me} onChange={(e) => setMe(e.target.value)} placeholder="Ethan" />
+            </Field>
+            <ul className="members">
+              {s.members.map((m) => (
+                <li key={m.user_id}>
+                  <span className="who">{(m.display_name || '?').slice(0, 1).toUpperCase()}</span>
+                  <b>{m.display_name || 'No name yet'}</b>
+                  {m.user_id === s.user.id && <small className="muted">you</small>}
+                </li>
+              ))}
+            </ul>
+            <div className="join-code">
+              <div>
+                <small>Join code</small>
+                <b>{s.household.join_code}</b>
+              </div>
+              <button
+                className="btn ghost small"
+                onClick={async () => {
+                  const text = `Join ${s.household.name} on pup+: open ${location.origin}, make an account, tap “Join with a code” and enter ${s.household.join_code}`;
+                  if (navigator.share) navigator.share({ text }).catch(() => {});
+                  else {
+                    await navigator.clipboard.writeText(text);
+                    toast('Invite copied');
+                  }
+                }}
+              >
+                Share invite
+              </button>
+            </div>
+          </section>
+        )}
+        {page === 'look' && <CustomizePage />}
+        {page === 'notifications' && <Notifications />}
+      </div>
     </Sheet>
   );
 }
@@ -177,7 +193,6 @@ function MealSchedule() {
   const sorted = [...meals].sort((a, b) => toMin(a.time) - toMin(b.time));
   return (
     <section className="set-group">
-      <h3>Meal schedule</h3>
       <p className="muted small">Both phones get a reminder at each meal time if nobody has logged it.</p>
       {sorted.map((m) => (
         <div key={m.id} className="meal-edit">
@@ -213,7 +228,6 @@ function Notifications() {
   }, []);
   return (
     <section className="set-group">
-      <h3>Notifications</h3>
       <p className="muted small">Meal and potty reminders, and a ping when the other person logs something. Per phone.</p>
       {!pushSupported() && !isStandalone() ? (
         <p className="note">On iPhone: tap Share → Add to Home Screen, open pup+ from there, then turn these on.</p>

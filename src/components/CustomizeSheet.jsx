@@ -1,4 +1,3 @@
-import { Sheet } from './ui.jsx';
 import SortableList from './SortableList.jsx';
 import { FontPick, LookPick, ShapePick, Switch } from './LookOptions.jsx';
 import { ACCENTS, setTheme, useSkin, useThemePrefs } from '../lib/theme.js';
@@ -6,8 +5,8 @@ import { fontFor, lookById } from '../lib/looks.js';
 import { BUTTONS, orderedParts } from '../lib/homeLayout.js';
 import { pupName } from '../session.js';
 
-/** Everything about how pup+ looks for you. Changes show right away behind the sheet. */
-export default function CustomizeSheet({ onClose }) {
+/** Settings → Look: everything about how pup+ looks for you. Changes show right away behind the sheet. */
+export default function CustomizePage() {
   const t = useThemePrefs();
   const look = lookById(t.look);
   const skin = useSkin();
@@ -15,7 +14,7 @@ export default function CustomizeSheet({ onClose }) {
   const hidden = t.hidden || {};
   const off = t.buttonsOff || {};
   return (
-    <Sheet title="Customize" onClose={onClose} actions={(close) => <button className="btn primary" onClick={close}>Done</button>}>
+    <>
       <LookPick matches={t.accent === look.accent && fontFor(t).id === look.font} onMatch={() => setTheme({ accent: look.accent, font: null })} />
 
       <section className="set-group">
@@ -32,12 +31,7 @@ export default function CustomizeSheet({ onClose }) {
 
       <FontPick sample={pupName()} />
 
-      <ShapePick>
-        <div className="cus-row">
-          <span>Names under every tab</span>
-          <Switch on={!!t.tabNames} label="Names under every tab" onChange={(v) => setTheme({ tabNames: v })} />
-        </div>
-      </ShapePick>
+      <ShapePick />
 
       <section className="set-group">
         <h3>Today page</h3>
@@ -64,6 +58,6 @@ export default function CustomizeSheet({ onClose }) {
           ))}
         </div>
       </section>
-    </Sheet>
+    </>
   );
 }

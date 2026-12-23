@@ -95,14 +95,16 @@ function Main() {
       </div>
       </div>
 
-      <nav className="tabbar">
-        {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-label={t.name} aria-current={tab === t.id ? 'page' : undefined}>
-            <Icon name={t.icon} size={22} />
-            <span>{t.name}</span>
-          </button>
-        ))}
-      </nav>
+      <div className="tabbar">
+        <nav className="tabs" aria-label="Sections">
+          {TABS.map((t) => (
+            <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => go(t.id)} aria-label={t.name} aria-current={tab === t.id ? 'page' : undefined}>
+              <Icon name={t.icon} size={22} />
+              <span>{t.name}</span>
+            </button>
+          ))}
+        </nav>
+      </div>
 
       <Toast />
       {settings && <SettingsSheet onClose={() => setSettings(false)} />}
