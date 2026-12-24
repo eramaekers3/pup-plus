@@ -42,6 +42,9 @@ jobs:
           sleep 25
           xcrun simctl io "$id" screenshot build/screen.png
           xcrun simctl spawn "$id" launchctl list | grep -q "com.eramaekers.pupplus"
+          # A small copy in the log, for checking the look from anywhere the log can be read.
+          sips -s format jpeg -s formatOptions 60 -Z 1100 build/screen.png --out build/small.jpg >/dev/null
+          echo "SCREEN:$(base64 -i build/small.jpg | tr -d '\n')"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
