@@ -16,10 +16,12 @@ concurrency:
 
 jobs:
   check:
-    runs-on: macos-26
+    runs-on: macos-15 # shorter waits than macos-26
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - name: Use the newest Xcode here
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)" && xcodebuild -version
       - run: brew install xcodegen
       - name: Make the project
         working-directory: ios
