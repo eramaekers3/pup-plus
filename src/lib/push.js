@@ -1,8 +1,9 @@
 // Notifications on this phone (meal reminders and pings when the other person logs something).
 // On iPhone this only works once pup+ is added to the Home Screen.
 import { supabase } from '../supabase.js';
+import { isNative, nativePush } from './native.js';
 
-export const pushSupported = () => typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+export const pushSupported = () => isNative || typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 
 const b64ToBytes = (b64) => {
@@ -11,23 +12,13 @@ const b64ToBytes = (b64) => {
 };
 
 export async function currentSubscription() {
+  if (isNative) return (await nativePush.state()) === 'on' ? { endpoint: nativePush.address() } : null;
   if (!pushSupported()) return null;
   const reg = await navigator.serviceWorker.getRegistration();
   return reg ? reg.pushManager.getSubscription() : null;
 }
 
-export async function enablePush() {
-  if (!pushSupported()) throw new Error(isStandalone() ? 'This phone can’t do notifications.' : 'Add pup+ to your Home Screen first (Share → Add to Home Screen), then turn these on from there.');
-  const perm = await Notification.requestPermission();
-  if (perm !== 'granted') throw new Error('Notifications are blocked. Turn them on in Settings → Notifications → pup+.');
-  const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('/sw.js'));
-  await navigator.serviceWorker.ready;
-  const res = await fetch('/api/push');
-  const { publicKey, error } = await res.json();
-  if (!publicKey) throw new Error(error || 'Notifications aren’t set up on the server.');
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
-  const j = sub.toJSON();
+async function save(j) {
   const { data } = await supabase.auth.getUser();
   const { error: e2 } = await supabase.from('push_subscriptions').upsert(
     {
@@ -43,6 +34,26 @@ export async function enablePush() {
     { onConflict: 'endpoint' }
   );
   if (e2) throw new Error('Couldn’t save this phone. Try again.');
+}
+
+export async function enablePush() {
+  if (isNative) {
+    const phone = await nativePush.enable();
+    if (!phone) throw new Error('Notifications are blocked. Turn them on in Settings → Notifications → pup+.');
+    await save({ endpoint: phone.endpoint, keys: phone });
+    return true;
+  }
+  if (!pushSupported()) throw new Error(isStandalone() ? 'This phone can’t do notifications.' : 'Add pup+ to your Home Screen first (Share → Add to Home Screen), then turn these on from there.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications are blocked. Turn them on in Settings → Notifications → pup+.');
+  const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('/sw.js'));
+  await navigator.serviceWorker.ready;
+  const res = await fetch('/api/push');
+  const { publicKey, error } = await res.json();
+  if (!publicKey) throw new Error(error || 'Notifications aren’t set up on the server.');
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+  await save(sub.toJSON());
   return true;
 }
 
@@ -50,7 +61,8 @@ export async function disablePush() {
   const sub = await currentSubscription();
   if (!sub) return;
   await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
-  await sub.unsubscribe();
+  if (isNative) nativePush.forget();
+  else await sub.unsubscribe();
 }
 
 /* ---------- Partner pings ---------- */

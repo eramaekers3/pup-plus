@@ -1,6 +1,7 @@
 // Shared setup for pup+'s server routes. The server never holds the database service key:
 // it only sends Web Push messages to phones the database hands it.
 import webpush from 'web-push';
+import { isApns, sendApns } from './_apns.js';
 
 const { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } = process.env;
 export const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -14,9 +15,11 @@ const clip = (s, n) => String(s || '').slice(0, n);
 export async function sendTo(subs, note) {
   webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://pup-plus.vercel.app', VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
   const payload = JSON.stringify({ title: clip(note.title, 80), body: clip(note.body, 160), url: note.url || '/', tag: clip(note.tag || 'pup', 30) });
-  const gone = [];
+  const all = subs || [];
+  const apple = await sendApns(all.filter(isApns), { title: clip(note.title, 80), body: clip(note.body, 160), url: note.url, tag: clip(note.tag || 'pup', 30) }, 900);
+  const gone = [...apple.gone];
   const results = await Promise.all(
-    (subs || []).map(async (s) => {
+    all.filter((s) => !isApns(s)).map(async (s) => {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 900, urgency: 'high' });
         return 1;
@@ -27,5 +30,5 @@ export async function sendTo(subs, note) {
       }
     })
   );
-  return { sent: results.reduce((a, b) => a + b, 0), gone };
+  return { sent: results.reduce((a, b) => a + b, apple.sent), gone };
 }

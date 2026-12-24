@@ -11,6 +11,7 @@ import { scrollToTop } from './lib/scroller.js';
 import { useSession, useAuthListener } from './session.js';
 import { useRecord, useSyncStatus, useVersion } from './store.js';
 import { checkBadges } from './streaks.js';
+import { useQuickLog, useWalkOnLockScreen } from './lib/quickLog.js';
 import { useApplyTheme } from './lib/theme.js';
 import { ageLabel, dayKey, daysBetween } from './lib/dates.js';
 
@@ -48,6 +49,8 @@ function Main() {
   const p = useRecord(s.household.id) || {};
   const status = useSyncStatus();
   const version = useVersion();
+  useQuickLog();
+  useWalkOnLockScreen();
 
   // New badges, a moment after anything changes.
   useEffect(() => {
