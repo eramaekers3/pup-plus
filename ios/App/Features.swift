@@ -9,12 +9,12 @@ enum AppConfig {
 }
 
 enum Features {
-    static func install(on web: Web) {
+    @MainActor static func install(on web: Web) {
         QuickLog.handler = { what in
             web.deliver(["type": "log", "what": what, "at": Date().timeIntervalSince1970 * 1000])
         }
     }
-    static func becameActive() {}
+    @MainActor static func becameActive() {}
 }
 
 struct Shortcuts: AppShortcutsProvider {
