@@ -10,6 +10,7 @@ enum AppConfig {
 
 enum Features {
     @MainActor static func install(on web: Web) {
+        WatchLink.shared.install(on: web)
         QuickLog.handler = { what in
             web.deliver(["type": "log", "what": what, "at": Date().timeIntervalSince1970 * 1000])
         }

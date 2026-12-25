@@ -3,6 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from './supabase.js';
 import { startSync, stopSync, clearLocal } from './store.js';
 import { adoptAccountTheme } from './lib/theme.js';
+import { forgetWatch } from './lib/watch.js';
 
 const KEY = 'pupplus.session';
 let state = (() => {
@@ -110,7 +111,10 @@ export async function signUp(email, password) {
   if (!data.session) return 'check-email';
   return 'ok';
 }
-export const signOut = () => supabase.auth.signOut();
+export async function signOut() {
+  await forgetWatch().catch(() => {});
+  return supabase.auth.signOut();
+}
 
 export async function createHousehold(pup, me) {
   const { error } = await supabase.rpc('pup_create_household', { p_name: pup, p_display_name: me, p_tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Chicago' });

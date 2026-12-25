@@ -12,6 +12,7 @@ import { useSession, useAuthListener } from './session.js';
 import { useRecord, useSyncStatus, useVersion } from './store.js';
 import { checkBadges } from './streaks.js';
 import { useQuickLog, useWalkOnLockScreen } from './lib/quickLog.js';
+import { useWatchKey } from './lib/watch.js';
 import { useApplyTheme } from './lib/theme.js';
 import { ageLabel, dayKey, daysBetween } from './lib/dates.js';
 
@@ -51,6 +52,7 @@ function Main() {
   const version = useVersion();
   useQuickLog();
   useWalkOnLockScreen();
+  useWatchKey(s.user && s.user.id, s.household.id);
 
   // New badges, a moment after anything changes.
   useEffect(() => {
