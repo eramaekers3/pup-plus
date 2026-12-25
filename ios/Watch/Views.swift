@@ -108,9 +108,9 @@ struct DetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(detail.icon).resizable().scaledToFit().frame(width: 26, height: 26).foregroundStyle(Look.tint)
+            VStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    Image(detail.icon).resizable().scaledToFit().frame(width: 22, height: 22).foregroundStyle(Look.tint)
                     Text(detail.label).font(.headline)
                 }
                 HStack(spacing: 6) {
@@ -126,7 +126,7 @@ struct DetailView: View {
                 .digitalCrownRotation($back, from: 0, through: 720, by: 1, sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
                 if detail.canSignal {
                     Button { signaled.toggle() } label: { Label("Signaled", systemImage: signaled ? "bell.fill" : "bell") }
-                        .buttonStyle(Key(main: signaled))
+                        .buttonStyle(Key(main: signaled, height: 38))
                         .accessibilityAddTraits(signaled ? .isSelected : [])
                 }
                 Button("Undo") {
@@ -136,7 +136,7 @@ struct DetailView: View {
                     store.undo(detail)
                     dismiss()
                 }
-                .buttonStyle(Key())
+                .buttonStyle(Key(height: 38))
             }
         }
         // Closing it any way keeps what you changed.
