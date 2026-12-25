@@ -4,6 +4,7 @@ A native app around the live site (pup-plus.vercel.app). Changes to the site sho
 this folder need one. The site talks to the phone through `src/lib/native.js`, which does nothing in Safari.
 
 - Pee, Poop, Meal and Walk buttons for Control Center, the Lock Screen and the Action button, and Siri ("Log pee in pup+").
+- Apple Watch: icon buttons to log, details after each one, walks, and a watch face complication. It has its own key, so it works without your phone (`supabase/watch.sql`, `api/watch.js`).
 - Walks run as a timer on the Lock Screen and in the Dynamic Island.
 
 ## Getting it on your phone
