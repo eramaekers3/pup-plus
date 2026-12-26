@@ -1,5 +1,6 @@
 import ActivityKit
 import UIKit
+import WidgetKit
 
 /// The walk on the Lock Screen. Its buttons save straight to pup+'s server with this phone's own key
 /// (the same kind the watch has), so they work with the phone locked and pup+ closed.
@@ -33,13 +34,18 @@ enum Walks {
         web.on("phone.key") { args in
             guard let key = args["key"] as? String else { return nil }
             Vault.set("key", Data(key.utf8))
+            Vault.note = nil
+            WidgetCenter.shared.reloadAllTimelines()
             await send()
             return nil
         }
         web.on("phone.clear") { _ in
             Vault.set("key", nil)
+            Vault.pup = nil
+            Vault.note = nil
             queue = []
             await close()
+            WidgetCenter.shared.reloadAllTimelines()
             return nil
         }
         WalkButtons.tap = { what in await tap(what) }

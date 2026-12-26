@@ -27,5 +27,5 @@ export default async function handler(req, res) {
   if (ping && ping.subs.length && hasPushKeys()) {
     await sendTo(ping.subs, { title: ping.title, body: ping.body, tag: ping.tag, url: '/#home' }).catch((e) => console.log('ping failed', e.message));
   }
-  res.status(200).json({ pup: data.pup, pee: ms(data.pee), poop: ms(data.poop), meal: ms(data.meal), walk: ms(data.walk) });
+  res.status(200).json({ pup: data.pup, pee: ms(data.pee), poop: ms(data.poop), meal: ms(data.meal), walk: ms(data.walk), sleep: ms(data.sleep), crate: ms(data.crate), woke: ms(data.woke), due: ms(data.due) });
 }

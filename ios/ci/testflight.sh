@@ -26,7 +26,7 @@ note() { # <bundle> [entitlements]
     codesign --force --sign - --entitlements build/now.entitlements "$1"
   else codesign --force --sign - "$1"; fi
 }
-note "$app/PlugIns/PlusWidgets.appex"
+note "$app/PlugIns/PlusWidgets.appex" build/Widgets.entitlements
 watch="$app/Watch/PlusWatch.app"
 if [ -d "$watch" ]; then
   if [ -d "$watch/PlugIns/PlusWatchWidgets.appex" ]; then note "$watch/PlugIns/PlusWatchWidgets.appex" build/WatchWidgets.entitlements; fi

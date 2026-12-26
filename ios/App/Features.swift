@@ -1,5 +1,6 @@
 import AppIntents
 import UIKit
+import WidgetKit
 
 enum AppConfig {
     static let id = "pup"
@@ -10,6 +11,7 @@ enum AppConfig {
 
 enum Features {
     @MainActor static func install(on web: Web) {
+        Vault.share()
         WatchLink.shared.install(on: web)
         Walks.install(on: web)
         QuickLog.handler = { what in
@@ -17,6 +19,8 @@ enum Features {
         }
     }
     @MainActor static func becameActive() { Task { await Walks.send() } }
+    /// Leaving the app: whatever you just logged shows on the widgets.
+    @MainActor static func leaving() { WidgetCenter.shared.reloadAllTimelines() }
 }
 
 struct Shortcuts: AppShortcutsProvider {

@@ -5,7 +5,26 @@ import WidgetKit
 @main
 struct Widgets: WidgetBundle {
     var body: some Widget {
+        LogWidget()
+        Faces().body
         WalkWidget()
+        Controls().body
+    }
+}
+/// The Lock Screen ones.
+struct Faces: WidgetBundle {
+    var body: some Widget {
+        NextPotty()
+        Overview()
+        LastPee()
+        LastPoop()
+        LastMeal()
+        SleepFace()
+        CrateFace()
+    }
+}
+struct Controls: WidgetBundle {
+    var body: some Widget {
         PeeControl()
         PoopControl()
         MealControl()

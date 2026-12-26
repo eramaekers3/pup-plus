@@ -70,10 +70,16 @@ struct CardButton: ButtonStyle {
 struct CardPreview: View {
     static let demo = WalkAttributes.ContentState(start: Date(timeIntervalSinceNow: -1086), pee: Date(timeIntervalSinceNow: -720))
     static let both = WalkAttributes.ContentState(start: Date(timeIntervalSinceNow: -1086), pee: Date(timeIntervalSinceNow: -720), poop: Date(timeIntervalSinceNow: -300))
+    static let napping: Pup = { var p = PupEntry.sample; p.sleep = Date(timeIntervalSinceNow: -2500); p.crate = Date(timeIntervalSinceNow: -3000); return p }()
     var body: some View {
         VStack(spacing: 24) {
             WalkCard(name: "Remi", state: Self.demo).padding(16).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
             WalkCard(name: "Remi", state: Self.both).padding(16).background(.black, in: RoundedRectangle(cornerRadius: 40))
+            LogGrid(entry: PupEntry(date: .now, pup: PupEntry.sample), wide: true).frame(width: 364, height: 170).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+            HStack(spacing: 24) {
+                LogGrid(entry: PupEntry(date: .now, pup: Self.napping), wide: false).frame(width: 170, height: 170).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+                LogGrid(entry: PupEntry(date: .now, pup: Self.napping), wide: false, flat: true).frame(width: 170, height: 170).background(Look.background, in: RoundedRectangle(cornerRadius: 26))
+            }
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)

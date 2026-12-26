@@ -14,7 +14,7 @@ targets:
   Plus:
     type: application
     platform: iOS
-    sources: [App, Shared, WatchShared]
+    sources: [App, Shared, WatchShared, Art]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus
@@ -35,17 +35,20 @@ targets:
         NSCameraUsageDescription: "Takes photos of your pup."
         NSMicrophoneUsageDescription: "Records sound with videos of your pup."
         NSPhotoLibraryAddUsageDescription: "Saves photos and the growth video."
+        KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.pupplus.shared"
     entitlements:
       path: build/App.entitlements
       properties:
         aps-environment: development
+        # How the widgets get this phone's key.
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.eramaekers.pupplus.shared"]
     dependencies:
       - target: PlusWidgets
       - target: PlusWatch
   PlusWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Shared, WatchShared]
+    sources: [Widgets, Shared, WatchShared, Art]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.widgets
@@ -57,11 +60,16 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
+        KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.pupplus.shared"
+    entitlements:
+      path: build/Widgets.entitlements
+      properties:
+        keychain-access-groups: ["$(AppIdentifierPrefix)com.eramaekers.pupplus.shared"]
   PlusWatch:
     type: application
     platform: watchOS
     deploymentTarget: "11.0"
-    sources: [Watch, WatchShared]
+    sources: [Watch, WatchShared, Art]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.watchkitapp
@@ -86,7 +94,7 @@ targets:
     type: app-extension
     platform: watchOS
     deploymentTarget: "11.0"
-    sources: [WatchWidgets, WatchShared]
+    sources: [WatchWidgets, WatchShared, Art]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.watchkitapp.widgets

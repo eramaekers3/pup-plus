@@ -9,6 +9,30 @@ struct Pup: Codable, Equatable {
     var meal: Date?
     /// When the walk going on right now started.
     var walk: Date?
+    /// Asleep or in the crate since then, if he is right now.
+    var sleep: Date?
+    var crate: Date?
+    /// When he last woke up.
+    var woke: Date?
+    /// When he'll likely need to go out next.
+    var due: Date?
+
+    /// What a log changes, shown before the server answers.
+    mutating func apply(_ what: String, at: Date) {
+        switch what {
+        case "pee", "pee-in": pee = at; due = nil
+        case "poop", "poop-in": poop = at
+        case "both": pee = at; poop = at; due = nil
+        case "meal": meal = at
+        case "walk-start": walk = at
+        case "walk-end": walk = nil
+        case "sleep": sleep = at
+        case "wake": sleep = nil; woke = at
+        case "crate-in": crate = at
+        case "crate-out": crate = nil
+        default: break
+        }
+    }
 }
 
 struct WatchLog: Codable, Identifiable, Equatable {
@@ -41,7 +65,7 @@ enum PupAPI {
         if status == 401 { throw PupError.noKey }
         guard status == 200, let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw PupError.refused }
         func date(_ k: String) -> Date? { (json[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
-        let pup = Pup(name: json["pup"] as? String ?? "Pup", pee: date("pee"), poop: date("poop"), meal: date("meal"), walk: date("walk"))
+        let pup = Pup(name: json["pup"] as? String ?? "Pup", pee: date("pee"), poop: date("poop"), meal: date("meal"), walk: date("walk"), sleep: date("sleep"), crate: date("crate"), woke: date("woke"), due: date("due"))
         Vault.pup = pup
         return pup
     }
@@ -85,6 +109,18 @@ enum Vault {
         }
     }
     static func string(_ name: String) -> String? { data(name).flatMap { String(data: $0, encoding: .utf8) } }
+    /// Something to tell you on the widgets, like a tap that didn't save.
+    static var note: String? {
+        get { string("note") }
+        set { set("note", newValue.map { Data($0.utf8) }) }
+    }
+    /// A key saved before there were widgets is only the app's. Puts it where they can read it.
+    static func share() {
+        var q = query("key", shared: true)
+        q[kSecReturnData] = true
+        guard group != nil, SecItemCopyMatching(q as CFDictionary, nil) != errSecSuccess, let key = data("key") else { return }
+        set("key", key)
+    }
     static var pup: Pup? {
         get { data("pup").flatMap { try? JSONDecoder().decode(Pup.self, from: $0) } }
         set { set("pup", newValue.flatMap { try? JSONEncoder().encode($0) }) }

@@ -9,7 +9,13 @@ struct PupWatchApp: App {
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
-        WindowGroup { Home().environmentObject(store) }
+        WindowGroup {
+            #if DEBUG
+            if ProcessInfo.processInfo.environment["PLUS_DEMO"] == "faces" { FacesPreview() } else { Home().environmentObject(store) }
+            #else
+            Home().environmentObject(store)
+            #endif
+        }
             .onChange(of: phase) { _, now in 
                 if now == .active { Task { await store.sync() } }
                 if now == .background { store.detail = nil } // next time, start on the buttons
@@ -20,11 +26,12 @@ struct PupWatchApp: App {
 
 struct Detail: Identifiable {
     var log: WatchLog
-    var label: String
-    var icon: String
+    /// How things were, for Undo.
+    var before: Pup
     var id: UUID { log.id }
+    var look: (name: String, icon: String, color: Color) { Act.label(for: log.what) }
     /// Potty trips outside: did he ask to go?
-    var canSignal: Bool { log.what == "pee" || log.what == "poop" }
+    var canSignal: Bool { ["pee", "poop", "both"].contains(log.what) }
 }
 
 @MainActor
@@ -45,11 +52,13 @@ final class Store: NSObject, ObservableObject {
     override init() {
         super.init()
         #if DEBUG
-        if ProcessInfo.processInfo.environment["PLUS_DEMO"] != nil {
+        if let screen = ProcessInfo.processInfo.environment["PLUS_DEMO"] {
             demo = true
             hasKey = true
-            pup = Pup(name: "Remi", pee: Date(timeIntervalSinceNow: -4320), poop: Date(timeIntervalSinceNow: -11000), meal: Date(timeIntervalSinceNow: -6000))
-            if ProcessInfo.processInfo.environment["PLUS_DEMO"] == "detail" { detail = Detail(log: WatchLog(what: "pee"), label: "Pee", icon: "drop") }
+            pup = PupEntry.sample
+            if screen == "asleep" { pup.sleep = Date(timeIntervalSinceNow: -2500); pup.crate = Date(timeIntervalSinceNow: -3000) }
+            if screen == "walk" { pup.walk = Date(timeIntervalSinceNow: -754) }
+            if screen == "detail" { detail = Detail(log: WatchLog(what: "pee"), before: pup) }
             return
         }
         #endif
@@ -61,22 +70,19 @@ final class Store: NSObject, ObservableObject {
     var waiting: Int { queue.count }
 
     /// Saves it right away, then opens its details. Doing nothing there is fine.
-    func log(_ what: String, _ label: String, icon: String) {
+    func log(_ what: String) {
         let log = WatchLog(what: what)
         WKInterfaceDevice.current().play(.success)
-        show(log)
+        detail = Detail(log: log, before: pup)
+        pup.apply(what, at: log.at)
         queue.append(log)
-        // Ending a walk has nothing to add. Its times can be changed on the phone.
-        if what != "walk-end" { detail = Detail(log: log, label: label, icon: icon) }
         Task { await sync() }
     }
 
     func edit(_ detail: Detail, at: Date, signaled: Bool) {
         var change = WatchLog(id: detail.log.id, what: "edit", at: at)
         if detail.canSignal { change.signaled = signaled }
-        var moved = detail.log
-        moved.at = at
-        show(moved)
+        pup.apply(detail.log.what, at: at)
         // Only the newest change matters.
         queue.removeAll { $0.id == change.id && $0.what == "edit" && $0 != queue.first }
         queue.append(change)
@@ -85,21 +91,10 @@ final class Store: NSObject, ObservableObject {
 
     func undo(_ detail: Detail) {
         WKInterfaceDevice.current().play(.click)
+        pup = detail.before
         // Sent even if the log hasn't been: it may be on its way right now. Order is kept.
         queue.append(WatchLog(id: detail.log.id, what: "undo"))
         Task { await sync() }
-    }
-
-    // Shows a log right away, before the server answers.
-    private func show(_ log: WatchLog) {
-        switch log.what {
-        case "pee", "pee-in": pup.pee = log.at
-        case "poop", "poop-in": pup.poop = log.at
-        case "meal": pup.meal = log.at
-        case "walk-start": pup.walk = log.at
-        case "walk-end": pup.walk = nil
-        default: break
-        }
     }
 
     /// Sends what's waiting, in order, then gets the latest times.
@@ -115,7 +110,9 @@ final class Store: NSObject, ObservableObject {
             }
             let fresh = if let latest { latest } else { try await PupAPI.send() }
             pup = fresh
-            queue.filter { $0.what != "edit" }.forEach(show)
+            // Anything logged while that was on its way.
+            for log in queue where log.what != "edit" { pup.apply(log.what, at: log.at) }
+            Vault.pup = pup
             WidgetCenter.shared.reloadAllTimelines()
         } catch PupError.noKey {
             forgetKey()

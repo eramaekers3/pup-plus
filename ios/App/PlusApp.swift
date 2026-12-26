@@ -58,4 +58,5 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
     }
 
     func sceneDidBecomeActive(_ scene: UIScene) { Features.becameActive() }
+    func sceneWillResignActive(_ scene: UIScene) { Features.leaving() }
 }
