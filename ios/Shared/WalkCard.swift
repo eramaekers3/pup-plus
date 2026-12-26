@@ -13,7 +13,11 @@ struct WalkCard: View {
     let state: WalkAttributes.ContentState
 
     /// "2:31": no AM or PM, so both fit.
-    private func clock(_ d: Date) -> String { d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
+    private func clock(_ d: Date) -> String {
+        let t = Calendar.current.dateComponents([.hour, .minute], from: d)
+        let h = (t.hour ?? 0) % 12
+        return String(format: "%d:%02d", h == 0 ? 12 : h, t.minute ?? 0)
+    }
 
     var body: some View {
         VStack(spacing: 13) {
@@ -28,10 +32,10 @@ struct WalkCard: View {
                         else if let poop = state.poop { Text("Poop at \(clock(poop))") }
                         else { Text("Started \(clock(state.start))") }
                     }
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.65)
                 }
                 Spacer(minLength: 6)
-                WalkClock(start: state.start).font(.system(size: 34, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).frame(maxWidth: 120, alignment: .trailing)
+                WalkClock(start: state.start).font(.system(size: 34, weight: .bold, design: .rounded)).minimumScaleFactor(0.6).frame(maxWidth: 108, alignment: .trailing)
             }
             HStack(spacing: 8) {
                 Button(intent: WalkTap("pee")) { Text("Pee") }.buttonStyle(CardButton())
