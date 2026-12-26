@@ -1,18 +1,36 @@
+import ActivityKit
 import SwiftUI
 import WidgetKit
-
-enum Look {
-    static let tint = Color(red: 0.95, green: 0.72, blue: 0.5)
-    static let background = Color(red: 0.114, green: 0.114, blue: 0.106)
-}
 
 @main
 struct Widgets: WidgetBundle {
     var body: some Widget {
-        TimerWidget()
+        WalkWidget()
         PeeControl()
         PoopControl()
         MealControl()
         WalkControl()
+    }
+}
+
+struct WalkWidget: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: WalkAttributes.self) { context in
+            WalkCard(name: context.attributes.name, state: context.state)
+                .padding(16)
+                .foregroundStyle(.white)
+                .activityBackgroundTint(Look.background)
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) { WalkCard(name: context.attributes.name, state: context.state).padding(.horizontal, 6) }
+            } compactLeading: {
+                Image(systemName: "pawprint.fill").foregroundStyle(Look.tint)
+            } compactTrailing: {
+                WalkClock(start: context.state.start).frame(maxWidth: 56)
+            } minimal: {
+                Image(systemName: "pawprint.fill").foregroundStyle(Look.tint)
+            }
+        }
     }
 }

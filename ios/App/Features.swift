@@ -11,11 +11,12 @@ enum AppConfig {
 enum Features {
     @MainActor static func install(on web: Web) {
         WatchLink.shared.install(on: web)
+        Walks.install(on: web)
         QuickLog.handler = { what in
             web.deliver(["type": "log", "what": what, "at": Date().timeIntervalSince1970 * 1000])
         }
     }
-    @MainActor static func becameActive() {}
+    @MainActor static func becameActive() { Task { await Walks.send() } }
 }
 
 struct Shortcuts: AppShortcutsProvider {

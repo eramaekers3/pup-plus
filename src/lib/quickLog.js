@@ -2,7 +2,7 @@
 // something here, and the walk timer on the Lock Screen. Does nothing in Safari.
 import { useEffect } from 'react';
 import { isNative, tell } from './native.js';
-import { activeWalk, endWalk, logMeal, logPotty, startWalk } from '../model.js';
+import { activeWalk, endWalk, lastOf, logMeal, logPotty, startWalk } from '../model.js';
 import { useKind } from '../store.js';
 import { pupName } from '../session.js';
 
@@ -32,11 +32,19 @@ export function useQuickLog() {
 
 export function useWalkOnLockScreen() {
   useKind('walk');
+  useKind('potty');
   const w = activeWalk();
   const start = w && w.start;
+  // The last pee and poop on this walk.
+  const on = (what) => {
+    const last = start && lastOf('potty', (p) => p[what] && p.at >= start);
+    return last ? Date.parse(last.at) : null;
+  };
+  const pee = on('pee');
+  const poop = on('poop');
   useEffect(() => {
     if (!isNative) return;
-    if (!start) return void tell('timer.end', { kind: 'walk' });
-    tell('timer.set', { kind: 'walk', symbol: 'figure.walk', title: `Walking ${pupName()}`, detail: '', startedAt: Date.parse(start) });
-  }, [start]);
+    if (!start) return void tell('walk.end');
+    tell('walk.set', { name: pupName(), startedAt: Date.parse(start), pee, poop });
+  }, [start, pee, poop]);
 }

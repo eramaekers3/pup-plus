@@ -14,7 +14,7 @@ targets:
   Plus:
     type: application
     platform: iOS
-    sources: [App, Shared]
+    sources: [App, Shared, WatchShared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus
@@ -44,7 +44,7 @@ targets:
   PlusWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Shared]
+    sources: [Widgets, Shared, WatchShared]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.widgets
