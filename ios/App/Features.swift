@@ -14,6 +14,10 @@ enum Features {
         Vault.share()
         WatchLink.shared.install(on: web)
         Walks.install(on: web)
+        ThemeBridge.install(on: web) { theme in
+            WatchLink.shared.tellLook()
+            await Walks.restyle(theme)
+        }
         QuickLog.handler = { what in
             web.deliver(["type": "log", "what": what, "at": Date().timeIntervalSince1970 * 1000])
         }

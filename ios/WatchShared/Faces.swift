@@ -77,6 +77,7 @@ enum Glance: String, CaseIterable {
 }
 
 struct GlanceFace: View {
+    @Environment(\.paint) private var paint
     let what: Glance
     let entry: PupEntry
     let family: WidgetFamily
@@ -87,20 +88,20 @@ struct GlanceFace: View {
         case .accessoryInline: Text(what.line(entry))
         #if os(watchOS)
         case .accessoryCorner:
-            icon.resizable().scaledToFit().padding(3).foregroundStyle(what.act.color).widgetAccentable().widgetLabel {
-                if let p = what.progress(entry) { Gauge(value: p) { Text("Potty") } currentValueLabel: { Text(what.value(entry)) } minimumValueLabel: { Text("") } maximumValueLabel: { Text(what.value(entry)) }.tint(what.act.color) }
+            icon.resizable().scaledToFit().padding(3).foregroundStyle(what.act.color(paint).color).widgetAccentable().widgetLabel {
+                if let p = what.progress(entry) { Gauge(value: p) { Text("Potty") } currentValueLabel: { Text(what.value(entry)) } minimumValueLabel: { Text("") } maximumValueLabel: { Text(what.value(entry)) }.tint(what.act.color(paint).color) }
                 else { Text(what.line(entry)) }
             }
         #endif
         default:
             if let p = what.progress(entry) {
                 Gauge(value: p) { icon.resizable().scaledToFit().frame(width: 13, height: 13) } currentValueLabel: { number }
-                    .gaugeStyle(.accessoryCircular).tint(what.act.color).widgetAccentable()
+                    .gaugeStyle(.accessoryCircular).tint(what.act.color(paint).color).widgetAccentable()
             } else {
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        icon.resizable().scaledToFit().frame(width: 17, height: 17).foregroundStyle(what.act.color).widgetAccentable()
+                        icon.resizable().scaledToFit().frame(width: 17, height: 17).foregroundStyle(what.act.color(paint).color).widgetAccentable()
                         number
                     }
                     .padding(4)
@@ -109,28 +110,29 @@ struct GlanceFace: View {
         }
     }
     private var number: some View {
-        Text(what.value(entry)).font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
+        Text(what.value(entry)).font(paint.body(14, strong: true)).monospacedDigit().minimumScaleFactor(0.5).lineLimit(1)
     }
 }
 
 /// Everything in one wide one.
 struct OverviewFace: View {
+    @Environment(\.paint) private var paint
     let entry: PupEntry
 
     var body: some View {
         let pup = entry.pup ?? Pup()
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 4) {
-                Text(pup.name).font(.system(.headline, design: .rounded)).lineLimit(1).widgetAccentable()
+                Text(pup.name).font(paint.title(17)).lineLimit(1).widgetAccentable()
                 Spacer(minLength: 2)
                 Text(pup.crate != nil ? Glance.crate.line(entry) : pup.sleep != nil ? Glance.sleep.line(entry) : Glance.next.line(entry))
-                    .font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    .font(paint.body(12)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
             }
             HStack(spacing: 6) {
                 ForEach([Glance.pee, .poop, .meal], id: \.self) { g in
                     HStack(spacing: 2) {
-                        Image(g.act.icon(pup)).resizable().scaledToFit().frame(width: 15, height: 15).foregroundStyle(g.act.color)
-                        Text(g.value(entry).replacingOccurrences(of: " ", with: "")).font(.system(size: 14, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                        Image(g.act.icon(pup)).resizable().scaledToFit().frame(width: 15, height: 15).foregroundStyle(g.act.color(paint).color)
+                        Text(g.value(entry).replacingOccurrences(of: " ", with: "")).font(paint.body(14, strong: true)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -146,7 +148,7 @@ private struct FaceView: View {
     @Environment(\.widgetFamily) private var family
     let what: Glance
     let entry: PupEntry
-    var body: some View { GlanceFace(what: what, entry: entry, family: family).containerBackground(.clear, for: .widget) }
+    var body: some View { GlanceFace(what: what, entry: entry, family: family).themed(.saved, .dark).containerBackground(.clear, for: .widget) }
 }
 
 private func glance(_ what: Glance, kind: String? = nil) -> some WidgetConfiguration {
@@ -169,7 +171,7 @@ struct SleepFace: Widget { var body: some WidgetConfiguration { glance(.sleep) }
 struct CrateFace: Widget { var body: some WidgetConfiguration { glance(.crate) } }
 struct Overview: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "pup.overview", provider: PupProvider()) { OverviewFace(entry: $0).containerBackground(.clear, for: .widget) }
+        StaticConfiguration(kind: "pup.overview", provider: PupProvider()) { OverviewFace(entry: $0).themed(.saved, .dark).containerBackground(.clear, for: .widget) }
             .configurationDisplayName("All at once")
             .description("Pee, poop and meal times, and what’s next.")
             .supportedFamilies([.accessoryRectangular])

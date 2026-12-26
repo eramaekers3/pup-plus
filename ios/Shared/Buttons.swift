@@ -41,12 +41,15 @@ struct LogWidgetView: View {
     @Environment(\.widgetRenderingMode) private var mode
     let entry: PupEntry
     var body: some View {
+        let theme = Theme.saved
         LogGrid(entry: entry, wide: family != .systemSmall, flat: mode != .fullColor)
-            .containerBackground(Look.background, for: .widget)
+            .themed(theme, mode == .fullColor ? .page : .dark)
+            .containerBackground(for: .widget) { Backdrop(theme: theme) }
     }
 }
 
 struct LogGrid: View {
+    @Environment(\.paint) private var paint
     let entry: PupEntry
     let wide: Bool
     var flat = false
@@ -55,18 +58,18 @@ struct LogGrid: View {
         let pup = entry.pup ?? Pup()
         VStack(spacing: wide ? 8 : 6) {
             HStack(spacing: 5) {
-                Text(pup.name).font(.system(size: wide ? 16 : 14, weight: .bold, design: .rounded)).lineLimit(1).layoutPriority(1)
+                Text(pup.name).font(paint.title(wide ? 17 : 15)).lineLimit(1).layoutPriority(1)
                 Spacer(minLength: 2)
                 Text(entry.note ?? Glance.next.line(entry))
-                    .font(.system(size: wide ? 13 : 12, weight: .medium, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7)
-                    .foregroundStyle(entry.note == nil ? AnyShapeStyle(.white.opacity(0.7)) : AnyShapeStyle(Act.pee.color))
+                    .font(paint.body(wide ? 13 : 12)).lineLimit(1).minimumScaleFactor(0.7)
+                    .foregroundStyle(entry.note == nil ? paint.muted.color : paint.tintWord)
             }
             .padding(.horizontal, 5)
             ForEach([Array(Act.allCases.prefix(3)), Array(Act.allCases.suffix(3))], id: \.first) { row in
                 HStack(spacing: wide ? 8 : 6) {
                     ForEach(row) { act in
                         Button(intent: TapLog(act.log(pup))) {
-                            ActTile(act: act, pup: pup, now: entry.date, icon: wide ? 25 : 23, text: 12, corner: wide ? 16 : 13, flat: flat)
+                            ActTile(act: act, pup: pup, now: entry.date, icon: wide ? 25 : 23, text: 12, corner: wide ? 18 : 15, flat: flat)
                         }
                         .buttonStyle(.plain)
                     }
@@ -74,7 +77,5 @@ struct LogGrid: View {
             }
         }
         .padding(wide ? 13 : 10)
-        .foregroundStyle(.white)
-        .environment(\.colorScheme, .dark)
     }
 }

@@ -10,6 +10,8 @@ struct WalkAttributes: ActivityAttributes {
         var poop: Date?
         /// Something to know, like a log still waiting for signal.
         var note: String?
+        /// The app's look when it was last updated.
+        var theme: Theme?
     }
     var name: String
 }

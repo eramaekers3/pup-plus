@@ -21,7 +21,7 @@ enum Walks {
             // Ended from the Lock Screen a moment ago; the page hasn't caught up.
             if UserDefaults.standard.double(forKey: endedKey) == started { return nil }
             func date(_ k: String) -> Date? { (args[k] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) } }
-            var state = WalkAttributes.ContentState(start: Date(timeIntervalSince1970: started / 1000), pee: date("pee"), poop: date("poop"))
+            var state = WalkAttributes.ContentState(start: Date(timeIntervalSince1970: started / 1000), pee: date("pee"), poop: date("poop"), theme: ThemeBridge.now)
             for log in queue { mark(log, in: &state) }
             if let activity { await activity.update(ActivityContent(state: state, staleDate: nil)) }
             else if ActivityAuthorizationInfo().areActivitiesEnabled {
@@ -100,6 +100,14 @@ enum Walks {
         }
         sending = false
         UIApplication.shared.endBackgroundTask(more)
+    }
+
+    /// A new look: draws the card again.
+    static func restyle(_ theme: Theme) async {
+        guard let activity else { return }
+        var state = activity.content.state
+        state.theme = theme
+        await activity.update(ActivityContent(state: state, staleDate: nil))
     }
 
     private static func close() async {

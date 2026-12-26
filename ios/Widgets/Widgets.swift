@@ -35,21 +35,24 @@ struct Controls: WidgetBundle {
 struct WalkWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: WalkAttributes.self) { context in
+            let theme = context.state.theme ?? Theme.saved
             WalkCard(name: context.attributes.name, state: context.state)
                 .padding(16)
-                .foregroundStyle(.white)
-                .activityBackgroundTint(Look.background)
-                .activitySystemActionForegroundColor(.white)
+                .themed(theme)
+                .liveBackground(theme)
         } dynamicIsland: { context in
-            DynamicIsland {
-                DynamicIslandExpandedRegion(.bottom) { WalkCard(name: context.attributes.name, state: context.state).padding(.horizontal, 6) }
+            let theme = context.state.theme ?? Theme.saved
+            let paint = Paint(theme, dark: true)
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) { WalkCard(name: context.attributes.name, state: context.state).padding(.horizontal, 6).themed(theme, .dark) }
             } compactLeading: {
-                Image(systemName: "pawprint.fill").foregroundStyle(Look.tint)
+                Image(systemName: "pawprint.fill").foregroundStyle(paint.tint)
             } compactTrailing: {
-                WalkClock(start: context.state.start).frame(maxWidth: 56)
+                WalkClock(start: context.state.start).font(paint.clock(15)).minimumScaleFactor(0.7).frame(maxWidth: 58)
             } minimal: {
-                Image(systemName: "pawprint.fill").foregroundStyle(Look.tint)
+                Image(systemName: "pawprint.fill").foregroundStyle(paint.tint)
             }
+            .keylineTint(paint.tint)
         }
     }
 }

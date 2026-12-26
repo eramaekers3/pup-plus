@@ -2,7 +2,8 @@
 // Saved on this phone right away and on your account, so it follows you to other devices.
 import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '../supabase.js';
-import { LOOK_DEFAULTS, applyLook, lookById, readable } from './looks.js';
+import { tell } from './native.js';
+import { LOOK_DEFAULTS, applyLook, fontFor, lookById, readable } from './looks.js';
 
 export const ACCENTS = [
   { id: 'honey', name: 'Honey', hex: '#ffb45c' },
@@ -99,4 +100,10 @@ export function useApplyTheme() {
     mq.addEventListener('change', apply);
     return () => mq.removeEventListener('change', apply);
   }, [t]);
+  // The iPhone app's widgets, Lock Screen cards and watch follow along (ios/, Theme.swift).
+  const native = JSON.stringify({ look: lookById(t.look).id, mode: t.mode, accent: /^#[0-9a-f]{6}$/i.test(t.accent) ? t.accent : DEFAULT.accent, font: fontFor(t).id, corners: t.corners, backdrop: t.backdrop });
+  useEffect(() => {
+    const wait = setTimeout(() => tell('theme.set', { theme: JSON.parse(native) }), 400);
+    return () => clearTimeout(wait);
+  }, [native]);
 }

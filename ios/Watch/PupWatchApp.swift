@@ -10,11 +10,14 @@ struct PupWatchApp: App {
 
     var body: some Scene {
         WindowGroup {
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["PLUS_DEMO"] == "faces" { FacesPreview() } else { Home().environmentObject(store) }
-            #else
-            Home().environmentObject(store)
-            #endif
+            Group {
+                #if DEBUG
+                if ProcessInfo.processInfo.environment["PLUS_DEMO"] == "faces" { FacesPreview() } else { Home().environmentObject(store) }
+                #else
+                Home().environmentObject(store)
+                #endif
+            }
+            .themed(store.theme, .dark)
         }
             .onChange(of: phase) { _, now in 
                 if now == .active { Task { await store.sync() } }
@@ -29,7 +32,6 @@ struct Detail: Identifiable {
     /// How things were, for Undo.
     var before: Pup
     var id: UUID { log.id }
-    var look: (name: String, icon: String, color: Color) { Act.label(for: log.what) }
     /// Potty trips outside: did he ask to go?
     var canSignal: Bool { ["pee", "poop", "both"].contains(log.what) }
 }
@@ -40,6 +42,8 @@ final class Store: NSObject, ObservableObject {
 
     @Published private(set) var pup = Vault.pup ?? Pup()
     @Published private(set) var hasKey = Vault.string("key") != nil
+    /// The look picked on the iPhone.
+    @Published private(set) var theme = Theme.saved
     /// The log just made: opens the second screen, for its details.
     @Published var detail: Detail?
     /// Logs the server hasn't got yet (no signal). Kept through restarts.
@@ -56,6 +60,7 @@ final class Store: NSObject, ObservableObject {
             demo = true
             hasKey = true
             pup = PupEntry.sample
+            theme.font = "bricolage"
             if screen == "asleep" { pup.sleep = Date(timeIntervalSinceNow: -2500); pup.crate = Date(timeIntervalSinceNow: -3000) }
             if screen == "walk" { pup.walk = Date(timeIntervalSinceNow: -754) }
             if screen == "detail" { detail = Detail(log: WatchLog(what: "pee"), before: pup) }
@@ -122,6 +127,13 @@ final class Store: NSObject, ObservableObject {
         }
     }
 
+    fileprivate func gotLook(_ next: Theme) {
+        guard next != theme else { return }
+        theme = next
+        next.save()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     private func forgetKey() {
         Vault.set("key", nil)
         hasKey = false
@@ -159,6 +171,7 @@ extension Store: WCSessionDelegate {
     }
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext context: [String: Any]) { take(context) }
     nonisolated private func take(_ context: [String: Any]) {
+        if let look = (context["theme"] as? Data).flatMap({ Theme($0) }) { Task { @MainActor in gotLook(look) } }
         guard let key = context["key"] as? String else { return }
         // The same key comes back at every launch. Once it's been refused, don't pick it up again.
         Task { @MainActor in

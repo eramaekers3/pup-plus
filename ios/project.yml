@@ -14,7 +14,7 @@ targets:
   Plus:
     type: application
     platform: iOS
-    sources: [App, Shared, WatchShared, Art]
+    sources: [App, Shared, WatchShared, Art, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus
@@ -26,6 +26,7 @@ targets:
         CFBundleDisplayName: "pup+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         WKAppBoundDomains: [pup-plus.vercel.app]
         NSSupportsLiveActivities: true
         ITSAppUsesNonExemptEncryption: false
@@ -48,7 +49,7 @@ targets:
   PlusWidgets:
     type: app-extension
     platform: iOS
-    sources: [Widgets, Shared, WatchShared, Art]
+    sources: [Widgets, Shared, WatchShared, Art, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.widgets
@@ -59,6 +60,7 @@ targets:
         CFBundleDisplayName: "pup+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
         KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.pupplus.shared"
     entitlements:
@@ -69,7 +71,7 @@ targets:
     type: application
     platform: watchOS
     deploymentTarget: "11.0"
-    sources: [Watch, WatchShared, Art]
+    sources: [Watch, WatchShared, Art, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.watchkitapp
@@ -81,6 +83,7 @@ targets:
         CFBundleDisplayName: "pup+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.eramaekers.pupplus
         KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.pupplus.watch"
@@ -94,7 +97,7 @@ targets:
     type: app-extension
     platform: watchOS
     deploymentTarget: "11.0"
-    sources: [WatchWidgets, WatchShared, Art]
+    sources: [WatchWidgets, WatchShared, Art, Fonts]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eramaekers.pupplus.watchkitapp.widgets
@@ -105,6 +108,7 @@ targets:
         CFBundleDisplayName: "pup+"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UIAppFonts: [PlusBricolageGrotesque800.ttf, PlusFigtree500.ttf, PlusFigtree600.ttf, PlusFraunces700.ttf, PlusFraunces700T.ttf, PlusGeist500.ttf, PlusGeist600.ttf, PlusInstrumentSerif400.ttf, PlusInstrumentSerif400T.ttf, PlusOutfit800.ttf, PlusSyne800.ttf, PlusUnbounded700.ttf]
         NSExtension: { NSExtensionPointIdentifier: com.apple.widgetkit-extension }
         KeychainGroup: "$(AppIdentifierPrefix)com.eramaekers.pupplus.watch"
     entitlements:

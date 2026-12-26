@@ -19,22 +19,39 @@ final class WatchLink: NSObject, WCSessionDelegate {
         }
         web.on("watch.key") { args in
             guard let key = args["key"] as? String else { return nil }
-            try session.updateApplicationContext(["key": key])
+            try self.tell(["key": key])
             UserDefaults.standard.set(true, forKey: self.sentKey)
             return nil
         }
         web.on("watch.clear") { _ in
             UserDefaults.standard.removeObject(forKey: self.sentKey)
-            if session.activationState == .activated { try? session.updateApplicationContext(["key": ""]) }
+            if session.activationState == .activated { try? self.tell(["key": ""]) }
             return nil
         }
+    }
+
+    /// The watch only keeps the newest message, so each one carries what the last one said too.
+    private func tell(_ news: [String: Any]) throws {
+        let session = WCSession.default
+        var all = session.applicationContext.merging(news) { $1 }
+        all["theme"] = Theme.saved.data
+        try session.updateApplicationContext(all)
+    }
+    /// Sends your look over, if the watch doesn't have it yet.
+    func tellLook() {
+        guard WCSession.isSupported() else { return }
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isWatchAppInstalled,
+              (session.applicationContext["theme"] as? Data).flatMap({ Theme($0) }) != Theme.saved else { return }
+        try? tell([:])
     }
 
     // The watch's key stopped working: the page makes a new one next time it opens.
     func session(_ session: WCSession, didReceiveUserInfo info: [String: Any]) {
         if info["needKey"] as? Bool == true { UserDefaults.standard.removeObject(forKey: sentKey) }
     }
-    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) {}
+    func session(_ session: WCSession, activationDidCompleteWith state: WCSessionActivationState, error: Error?) { tellLook() }
+    func sessionWatchStateDidChange(_ session: WCSession) { tellLook() }
     func sessionDidBecomeInactive(_ session: WCSession) {}
     func sessionDidDeactivate(_ session: WCSession) {
         // A different watch: it needs a key of its own.
