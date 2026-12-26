@@ -93,8 +93,8 @@ struct ActTile: View {
         VStack(spacing: named ? 2 : 1) {
             Image(act.icon(pup)).resizable().scaledToFit().frame(width: icon, height: icon)
             if named { Text(act.name(pup)).font(.system(size: text, weight: .semibold, design: .rounded)).lineLimit(1).minimumScaleFactor(0.7) }
-            // Keeps its line when there's nothing to count, so the icons stay level.
-            Text(act.since(pup).map { PupAPI.ago($0, at: now) } ?? " ")
+            // Its name when there's nothing to count, so the icons stay level.
+            Text(act.since(pup).map { PupAPI.ago($0, at: now) } ?? (named ? " " : act.name(pup)))
                 .font(.system(size: named ? text - 1 : text, weight: named ? .medium : .semibold, design: .rounded))
                 .monospacedDigit().lineLimit(1).minimumScaleFactor(0.65)
                 .opacity(fill ? 0.85 : 0.9)

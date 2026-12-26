@@ -68,13 +68,15 @@ struct Buttons: View {
                 row(Act.allCases.suffix(3), time.date)
                 footer(time.date)
             }
+            .padding(.bottom, 12)
+            .ignoresSafeArea(.container, edges: .bottom)
         }
     }
 
     private func row(_ acts: ArraySlice<Act>, _ now: Date) -> some View {
         HStack(spacing: 6) {
             ForEach(Array(acts)) { act in
-                Button { store.log(act.log(store.pup)) } label: { ActTile(act: act, pup: store.pup, now: now) }.buttonStyle(Press())
+                Button { store.log(act.log(store.pup)) } label: { ActTile(act: act, pup: store.pup, now: now, icon: 30, text: 14, corner: 19) }.buttonStyle(Press())
             }
         }
     }
