@@ -3,6 +3,11 @@
 import { sign } from 'node:crypto';
 
 const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, BUNDLE_ID, APP_NAME, CAPABILITIES = '', EXTRA_IDS = '' } = process.env;
+const team = (process.env.APPLE_TEAM_ID || '').replace(/\s/g, '');
+if (!/^[A-Z0-9]{10}$/.test(team)) {
+  console.log('::error::The APPLE_TEAM_ID secret should be just the 10-character Team ID from developer.apple.com/account (Membership details). Paste it again.');
+  process.exit(1);
+}
 const b64 = (x) => Buffer.from(x).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
 const head = `${b64(JSON.stringify({ alg: 'ES256', kid: ASC_KEY_ID, typ: 'JWT' }))}.${b64(JSON.stringify({ iss: ASC_ISSUER_ID, iat: now, exp: now + 900, aud: 'appstoreconnect-v1' }))}`;

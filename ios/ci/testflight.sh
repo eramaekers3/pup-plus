@@ -6,6 +6,7 @@ mkdir -p build
 xcodegen generate
 practice=; [ -n "${ASC_KEY_ID:-}" ] || practice=yes # no key: make the release build, send nothing
 APPLE_TEAM_ID="${APPLE_TEAM_ID:-ABCDE12345}"
+APPLE_TEAM_ID="$(printf %s "$APPLE_TEAM_ID" | tr -d '[:space:]')" # a pasted secret can carry a line break
 if [ -z "$practice" ]; then
   key="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
   trap 'rm -f "$key"' EXIT
