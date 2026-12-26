@@ -12,6 +12,9 @@ struct WalkCard: View {
     let name: String
     let state: WalkAttributes.ContentState
 
+    /// "2:31": no AM or PM, so both fit.
+    private func clock(_ d: Date) -> String { d.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()) }
+
     var body: some View {
         VStack(spacing: 13) {
             HStack(spacing: 13) {
@@ -20,10 +23,10 @@ struct WalkCard: View {
                     Text("Walking \(name)").font(.headline).lineLimit(1)
                     Group {
                         if let note = state.note { Text(note) }
-                        else if let pee = state.pee, let poop = state.poop { Text("Pee \(Text(pee, style: .time)) · Poop \(Text(poop, style: .time))") }
-                        else if let pee = state.pee { Text("Pee at \(Text(pee, style: .time))") }
-                        else if let poop = state.poop { Text("Poop at \(Text(poop, style: .time))") }
-                        else { Text("Started \(Text(state.start, style: .time))") }
+                        else if let pee = state.pee, let poop = state.poop { Text("Pee \(clock(pee)) · Poop \(clock(poop))") }
+                        else if let pee = state.pee { Text("Pee at \(clock(pee))") }
+                        else if let poop = state.poop { Text("Poop at \(clock(poop))") }
+                        else { Text("Started \(clock(state.start))") }
                     }
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                 }
