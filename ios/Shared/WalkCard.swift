@@ -79,7 +79,9 @@ struct CardPreview: View {
             grid(Self.mine, PupEntry.sample, wide: true)
             HStack(spacing: 22) { grid(Self.mine, Self.napping, wide: false); grid(Self.light, Self.napping, wide: false) }
         }
-        .padding(.horizontal, 12)
+        .frame(width: 362)
+        .fixedSize()
+        .scaleEffect(0.7) // so it all fits on a small phone
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(white: 0.35))
     }
