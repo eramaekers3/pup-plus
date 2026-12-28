@@ -28,9 +28,10 @@
 
 [data-skin] body { font-weight: 500; font-synthesis: none; letter-spacing: -0.01em; }
 [data-skin] body::after { opacity: 0.045; }
-/* The iPhone always draws its clock and battery in white over the app, so light pages get a soft shade behind them. */
+/* Saved to the home screen, the iPhone always draws its clock and battery in white, so light pages get a soft
+   shade behind them. The iPhone app (.plus-app) draws them dark on light pages, so it doesn't need one. */
 .clock-shade { display: none; }
-[data-skin][data-theme='light'] .clock-shade {
+[data-skin][data-theme='light']:not(.plus-app) .clock-shade {
   display: block; position: fixed; z-index: 16; left: 0; right: 0; top: 0; height: env(safe-area-inset-top, 0px); pointer-events: none;
   background: linear-gradient(rgba(23, 27, 32, 0.62), rgba(23, 27, 32, 0.4));
 }
